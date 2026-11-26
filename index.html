@@ -4,52 +4,516 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
-<meta name="theme-color" content="#1a3a6b">
+<meta name="theme-color" content="#1f4e8c">
 <title>Novedades de horario · Mister Pacas</title>
 <link rel="icon" href="data:,">
+<!--
+  NOVEDADES DE HORARIO · MISTER PACAS · version 2.0 · 26/11/2026
+
+  Esta pagina se aloja FUERA de Google (GitHub Pages) y le pide los datos al
+  Apps Script. Antes la interfaz se servia desde script.google.com, y cuando el
+  usuario tenia varias cuentas de Google iniciadas, Google enrutaba la peticion a
+  su indice de cuenta (/macros/u/3/s/.../exec) y devolvia la pantalla de error de
+  Drive. Las peticiones de datos que salen de esta pagina no llevan cookies de
+  Google, asi que ese enrutamiento no aplica y la app abre en cualquier
+  dispositivo, navegador y cuenta.
+
+  SI ALGUN DIA CAMBIA LA URL DE LA APLICACION
+  (solo pasa si se crea una implementacion nueva en vez de editar la existente)
+  se cambia unicamente la constante API de abajo y se vuelve a subir este archivo.
+
+  Requiere en el Apps Script: Novedades.gs version 2.0 o superior, publicado con
+  Ejecutar como "Yo" y acceso "Cualquier persona".
+-->
 <style>
-  html, body { margin:0; padding:0; height:100%; overflow:hidden; background:#1a3a6b; }
-  iframe { display:block; border:0; width:100%; height:100%; }
-  .aviso { font:16px/1.5 system-ui, -apple-system, sans-serif; padding:20px; color:#fff; }
-  .aviso a { color:#9ecbff; word-break:break-all; }
+  :root{--bg:#f4f5f7;--card:#fff;--tx:#1d2330;--mut:#6b7280;--pri:#1f4e8c;--ok:#15803d;--warn:#b45309;--err:#b91c1c;--bd:#e5e7eb}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,Segoe UI,Roboto,Arial,sans-serif;background:var(--bg);color:var(--tx);font-size:16px}
+  header{position:sticky;top:0;z-index:5;background:var(--pri);color:#fff;padding:12px 14px}
+  header h1{margin:0;font-size:17px;font-weight:600}
+  header small{opacity:.8}
+  .tabs{display:flex;background:#fff;border-bottom:1px solid var(--bd);position:sticky;top:52px;z-index:4}
+  .tabs button{flex:1;padding:12px;border:0;background:none;font-size:15px;color:var(--mut);border-bottom:3px solid transparent}
+  .tabs button.on{color:var(--pri);border-bottom-color:var(--pri);font-weight:600}
+  .badge{display:inline-block;min-width:20px;padding:1px 6px;border-radius:10px;background:var(--err);color:#fff;font-size:12px;margin-left:4px}
+  main{padding:12px;max-width:640px;margin:0 auto}
+  .card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:12px;margin-bottom:10px}
+  .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .between{justify-content:space-between}
+  .emp{font-weight:600}
+  .mut{color:var(--mut);font-size:13px}
+  .estado{margin:6px 0;font-size:14px;font-weight:600}
+  .e-err{color:var(--err)} .e-warn{color:var(--warn)} .e-ok{color:var(--ok)}
+  .chip{font-size:12px;padding:2px 8px;border-radius:10px;background:#eef2f7;color:#334155}
+  .acc{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+  .btn{border:1px solid var(--pri);background:#fff;color:var(--pri);border-radius:8px;padding:9px 12px;font-size:14px}
+  .btn.pri{background:var(--pri);color:#fff}
+  .btn.full{width:100%;padding:14px;font-size:16px}
+  .btn:disabled{opacity:.5}
+  label{display:block;font-size:13px;color:var(--mut);margin:12px 0 4px}
+  input,select,textarea{width:100%;padding:11px;border:1px solid var(--bd);border-radius:8px;font-size:16px;background:#fff;color:var(--tx)}
+  textarea{min-height:70px}
+  .seg{display:flex;gap:6px}
+  .seg button{flex:1;padding:11px 4px;border:1px solid var(--bd);border-radius:8px;background:#fff;font-size:14px}
+  .seg button.on{background:var(--pri);color:#fff;border-color:var(--pri)}
+  .hint{font-size:12px;color:var(--mut);margin-top:4px}
+  .msg{padding:10px;border-radius:8px;margin:10px 0;font-size:14px}
+  .msg.err{background:#fef2f2;color:var(--err)} .msg.ok{background:#f0fdf4;color:var(--ok)} .msg.warn{background:#fffbeb;color:var(--warn)}
+  .hide{display:none!important}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .modal{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;z-index:20}
+  .sheet{background:#fff;width:100%;max-width:640px;margin:0 auto;border-radius:16px 16px 0 0;padding:16px;max-height:85vh;overflow:auto}
+  table.prev{width:100%;border-collapse:collapse;font-size:14px}
+  table.prev td{padding:6px 4px;border-bottom:1px solid var(--bd);vertical-align:top}
+  table.prev td:first-child{color:var(--mut);width:40%}
+  .loader{text-align:center;color:var(--mut);padding:30px}
+  .fecha-h{font-size:13px;font-weight:600;color:var(--mut);margin:14px 2px 6px;text-transform:uppercase}
 </style>
 </head>
 <body>
+<header>
+  <h1>Novedades de horario</h1>
+  <small id="hdrSub">Mister Pacas</small>
+</header>
+<div class="tabs">
+  <button id="tabP" class="on" onclick="tab('P')">Pendientes <span id="badge" class="badge hide">0</span></button>
+  <button id="tabN" onclick="tab('N')">Nueva novedad</button>
+</div>
 
-<!--
-  ENVOLTORIO · Novedades de horario · Mister Pacas
-  26/11/2026
+<main>
+  <!-- ========== PENDIENTES ========== -->
+  <section id="secP">
+    <div class="card">
+      <div class="row between">
+        <div><b id="mesTxt">—</b><div class="mut">Días cerrados que necesitan una novedad</div></div>
+        <button class="btn" onclick="cargarPendientes()">↻</button>
+      </div>
+      <label>Filtrar por empleado</label>
+      <select id="fEmp" onchange="pintarPendientes()"><option value="">Todos</option></select>
+      <label class="row" style="gap:6px;color:var(--tx)"><input type="checkbox" id="fHoy" style="width:auto" onchange="cargarPendientes()"> Incluir el día de hoy</label>
+    </div>
+    <div id="listaP"><div class="loader">Cargando…</div></div>
+  </section>
 
-  POR QUE EXISTE
-   Cuando alguien tiene varias cuentas de Google iniciadas en su navegador, Google
-   le inserta un indice de cuenta a la direccion de la aplicacion
-   (script.google.com/macros/u/3/s/.../exec). Esa forma no es una ruta valida para una
-   implementacion y Google responde con la pantalla de error de Drive. Esta pagina
-   carga la aplicacion dentro de un iframe desde un dominio que no es de Google, asi
-   que ese prefijo no puede aparecer. Ademas el iframe ocupa el alto real de la
-   pantalla, cosa que Google Sites no permite.
+  <!-- ========== NUEVA NOVEDAD ========== -->
+  <section id="secN" class="hide">
+    <div id="ctxBox" class="card hide"></div>
+    <div class="card">
+      <label>Fecha del hecho</label>
+      <input type="date" id="fFecha" onchange="onCambio()">
+      <div id="fechaHint" class="hint"></div>
 
-  REQUISITO EN EL SCRIPT (ya cumplido y verificado el 26/11/2026)
-   El doGet de la aplicacion termina con
-       .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL)
-   Sin esa linea Google bloquea el iframe y aqui solo se veria el aviso de abajo.
+      <label>Empleado</label>
+      <select id="fEmpleado" onchange="onCambio()"></select>
+      <div id="horHint" class="hint"></div>
 
-  MANTENIMIENTO
-   Si algun dia cambia la URL de la aplicacion (solo pasa si se crea una
-   implementacion nueva en vez de editar la existente), se cambia unicamente el
-   atributo src del iframe y se vuelve a subir este archivo.
--->
+      <label>Tipo de novedad</label>
+      <select id="fTipo" onchange="onTipo()"></select>
+      <div id="tipoHint" class="hint"></div>
 
-<iframe
-  src="https://script.google.com/macros/s/AKfycbyY1NU9XxuIVpDo5JY5k35EYhSCNFb_jbZCb1U3MrG9ba20PFQE6MTTRSfM-_qHOs6U/exec"
-  title="Novedades de horario"
-  allow="clipboard-write">
-  <p class="aviso">
-    Este navegador no puede mostrar la aplicacion incrustada.
-    Abrala directamente aqui:
-    <a href="https://script.google.com/macros/s/AKfycbyY1NU9XxuIVpDo5JY5k35EYhSCNFb_jbZCb1U3MrG9ba20PFQE6MTTRSfM-_qHOs6U/exec">abrir Novedades de horario</a>
-  </p>
-</iframe>
+      <div id="bVerif" class="hide">
+        <label>¿Cómo se verificó la hora real?</label>
+        <select id="fVerif">
+          <option value="">— elegir —</option>
+          <option>Verificado en cámara</option>
+          <option>Verificado por aviso en el momento</option>
+          <option>Verificado en grupo de trabajo</option>
+        </select>
+      </div>
 
+      <div id="bTurno" class="hide">
+        <label>Turno estándar de sábado (opcional)</label>
+        <div class="seg" id="segTurno">
+          <button type="button" data-v="">Horas reales</button>
+          <button type="button" data-v="1">Turno 1 · 07:30–11:30</button>
+          <button type="button" data-v="2">Turno 2 · 10:00–14:00</button>
+        </div>
+      </div>
+
+      <div id="bHoras2" class="grid2">
+        <div><label id="lDesde">Hora desde</label><input type="time" id="fDesde" onchange="onDesde()"></div>
+        <div><label id="lHasta">Hora hasta</label><input type="time" id="fHasta"></div>
+      </div>
+
+      <div id="bHoras">
+        <label>Horas (número)</label>
+        <input type="number" id="fHoras" step="0.01" inputmode="decimal" placeholder="Ej: 0.75">
+        <div id="horasHint" class="hint"></div>
+      </div>
+
+      <label>Efecto en el pago</label>
+      <select id="fEfecto" onchange="onEfecto()"></select>
+      <div id="efHint" class="hint"></div>
+
+      <label>Motivo — qué pasó y por qué</label>
+      <textarea id="fMotivo" placeholder="Ej: Se quedó a terminar la recepción de pacas, pedido de Andrés"></textarea>
+
+      <label>Autorizado por</label>
+      <div class="seg" id="segAut"></div>
+      <div class="hint">Nunca lo suponga. Si no sabe quién autorizó, pregunte antes de guardar.</div>
+
+      <label>Autorización</label>
+      <div class="seg" id="segAutz">
+        <button type="button" data-v="PREVIA">PREVIA</button>
+        <button type="button" data-v="POSTERIOR">POSTERIOR</button>
+      </div>
+
+      <div id="errBox"></div>
+      <button class="btn pri full" style="margin-top:16px" onclick="revisar()">Revisar y guardar</button>
+      <button class="btn full" style="margin-top:8px" onclick="limpiar()">Limpiar</button>
+    </div>
+  </section>
+</main>
+
+<!-- Confirmación -->
+<div id="modal" class="modal hide" onclick="if(event.target===this)cerrar()">
+  <div class="sheet">
+    <h3 style="margin:0 0 8px">Confirmar fila en Novedades</h3>
+    <table class="prev" id="prevTbl"></table>
+    <div id="resBox"></div>
+    <div class="row" style="margin-top:12px">
+      <button class="btn" style="flex:1" onclick="cerrar()">Volver</button>
+      <button class="btn pri" style="flex:1" id="btnOk" onclick="guardar(false)">Guardar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ===================== CONEXION CON EL APPS SCRIPT =====================
+// Unico dato que hay que cambiar si se crea una implementacion nueva.
+var API = 'https://script.google.com/macros/s/AKfycbyY1NU9XxuIVpDo5JY5k35EYhSCNFb_jbZCb1U3MrG9ba20PFQE6MTTRSfM-_qHOs6U/exec';
+
+var ESPERA_MS = 45000; // el Apps Script puede tardar varios segundos en responder
+
+// Las lecturas van por GET con parametros en la direccion.
+function apiGet(accion, params){
+  var q = 'api=' + encodeURIComponent(accion);
+  for (var k in (params || {})) {
+    if (Object.prototype.hasOwnProperty.call(params, k)) {
+      q += '&' + encodeURIComponent(k) + '=' + encodeURIComponent(params[k]);
+    }
+  }
+  return pedir(API + '?' + q, null);
+}
+
+// Las escrituras van por POST. El cuerpo se manda como texto plano a proposito:
+// con ese tipo de contenido el navegador no exige verificacion previa (preflight),
+// que Apps Script no sabe responder.
+function apiPost(accion, cuerpo){
+  var b = { api: accion };
+  for (var k in (cuerpo || {})) {
+    if (Object.prototype.hasOwnProperty.call(cuerpo, k)) b[k] = cuerpo[k];
+  }
+  return pedir(API, {
+    method: 'POST',
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify(b)
+  });
+}
+
+// Una sola puerta para todas las peticiones: corta si tarda demasiado y traduce
+// cualquier fallo a un mensaje que el usuario pueda entender.
+function pedir(url, opciones){
+  var ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+  var temporizador = ctrl ? setTimeout(function(){ ctrl.abort(); }, ESPERA_MS) : null;
+  var o = opciones || {};
+  if (ctrl) o.signal = ctrl.signal;
+  o.redirect = 'follow';
+  return fetch(url, o).then(function(r){
+    if (temporizador) clearTimeout(temporizador);
+    return r.text();
+  }).catch(function(e){
+    if (temporizador) clearTimeout(temporizador);
+    if (e && e.name === 'AbortError') throw new Error('El servidor tardó demasiado en responder. Revise su conexión e intente de nuevo.');
+    throw new Error('No se pudo conectar con el servidor. Revise su conexión e intente de nuevo.');
+  }).then(function(txt){
+    var j;
+    try { j = JSON.parse(txt); }
+    catch (e) { throw new Error('El servidor respondió algo inesperado. Avise a Carlos.'); }
+    if (!j.ok) throw new Error(j.error || 'Error en el servidor.');
+    return j.datos;
+  });
+}
+
+// ===================== APLICACION =====================
+var CFG = null, PEND = [], turno = '', aut = '', autz = '', ctxPend = null;
+
+// ---------- Inicio ----------
+apiGet('getConfig').then(function(c){
+  CFG = c;
+  document.getElementById('hdrSub').textContent = c.usuario ? 'Usuario: ' + c.usuario : 'Mister Pacas';
+  llenarSelect('fEmpleado', c.empleados.map(function(e){ return e.nombre; }), '— elegir —');
+  llenarSelect('fTipo', c.tipos, '— elegir —');
+  llenarSelect('fEmp', c.empleados.map(function(e){ return e.nombre; }), 'Todos');
+  document.getElementById('segAut').innerHTML = c.autorizan.map(function(a){
+    return '<button type="button" data-v="' + a + '">' + a + '</button>';
+  }).join('');
+  seg('segAut', function(v){ aut = v; });
+  seg('segAutz', function(v){ autz = v; });
+  seg('segTurno', function(v){ turno = v; onTurno(); });
+  document.getElementById('fFecha').value = c.hoy;
+  onTipo();
+  cargarPendientes();
+}).catch(function(e){
+  $('listaP').innerHTML = '<div class="card"><div class="msg err">No se pudo cargar la aplicación.<br>' +
+    esc(e && e.message ? e.message : e) + '</div>' +
+    '<button class="btn full" onclick="location.reload()">Reintentar</button></div>';
+});
+
+function err(e){ alert('Error: ' + (e && e.message ? e.message : e)); }
+function $(id){ return document.getElementById(id); }
+function llenarSelect(id, arr, ph){
+  $(id).innerHTML = (ph ? '<option value="">' + ph + '</option>' : '') + arr.map(function(x){ return '<option>' + x + '</option>'; }).join('');
+}
+function seg(id, cb){
+  $(id).querySelectorAll('button').forEach(function(b){
+    b.onclick = function(){
+      $(id).querySelectorAll('button').forEach(function(x){ x.classList.remove('on'); });
+      b.classList.add('on'); cb(b.dataset.v);
+    };
+  });
+}
+function setSeg(id, v){
+  $(id).querySelectorAll('button').forEach(function(x){ x.classList.toggle('on', x.dataset.v === v); });
+}
+function tab(t){
+  $('tabP').classList.toggle('on', t==='P'); $('tabN').classList.toggle('on', t==='N');
+  $('secP').classList.toggle('hide', t!=='P'); $('secN').classList.toggle('hide', t!=='N');
+  window.scrollTo(0,0);
+}
+function emp(){ return CFG.empleados.find(function(e){ return e.nombre === $('fEmpleado').value; }); }
+function dow(iso){ var p = iso.split('-').map(Number); return new Date(p[0], p[1]-1, p[2]).getDay(); }
+function num(s){ return parseFloat(String(s).replace(',', '.')); }
+
+// ---------- Pendientes ----------
+function cargarPendientes(){
+  $('listaP').innerHTML = '<div class="loader">Cargando…</div>';
+  apiGet('getPendientes', { incluirHoy: $('fHoy').checked }).then(function(r){
+    PEND = r.items;
+    var meses = ['','Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+    $('mesTxt').textContent = meses[r.mes] + ' ' + r.anio;
+    pintarPendientes();
+  }).catch(function(e){
+    $('listaP').innerHTML = '<div class="card"><div class="msg err">' + esc(e && e.message ? e.message : e) + '</div>' +
+      '<button class="btn full" onclick="cargarPendientes()">Reintentar</button></div>';
+  });
+}
+
+function pintarPendientes(){
+  var f = $('fEmp').value;
+  var items = PEND.filter(function(p){ return !f || p.empleado === f; });
+  $('badge').textContent = PEND.length; $('badge').classList.toggle('hide', !PEND.length);
+  if (!items.length){ $('listaP').innerHTML = '<div class="card e-ok" style="text-align:center">✔ Sin pendientes</div>'; return; }
+  var html = '', fAnt = '';
+  items.forEach(function(p, i){
+    if (p.fecha !== fAnt){ html += '<div class="fecha-h">' + p.dia + ' ' + p.fechaTxt + '</div>'; fAnt = p.fecha; }
+    var cls = p.estado.indexOf('⛔') === 0 ? 'e-err' : 'e-warn';
+    var motivo = [p.motEnt, p.motSal].filter(Boolean).join(' · ');
+    html += '<div class="card">' +
+      '<div class="row between"><span class="emp">' + p.empleado + '</span><span class="chip">' + p.tipoDia + '</span></div>' +
+      '<div class="estado ' + cls + '">' + p.estado + '</div>' +
+      '<div class="mut">Programado: ' + (p.entProg||'—') + '–' + (p.salProg||'—') + ' · Marcó: ' + (p.entrada||'—') + '–' + (p.salida||'—') + ' · Trabajó: ' + p.horas + ' h</div>' +
+      (motivo ? '<div class="mut" style="margin-top:4px">💬 Empleado: "' + esc(motivo) + '"<br><i>Contexto, no reemplaza la autorización.</i></div>' : '') +
+      '<div class="acc">' + acciones(p, PEND.indexOf(p)) + '</div>' +
+    '</div>';
+  });
+  $('listaP').innerHTML = html;
+}
+function esc(s){ return String(s).replace(/[&<>"]/g, function(c){ return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]; }); }
+
+// Sugerencias según el ESTADO (reglas del manual, sección 5)
+function acciones(p, i){
+  var e = p.estado, b = [];
+  var add = function(txt, k){ b.push('<button class="btn" onclick="resolver(' + i + ',\'' + k + '\')">' + txt + '</button>'); };
+  if (/NO MARCÓ/.test(e)){ add('Faltó', 'falto'); add('Vino y no marcó', 'nomarco'); }
+  if (/SIN ENTRADA/.test(e)) add('Corregir entrada', 'corrEnt');
+  if (/SIN SALIDA/.test(e)) add('Corregir salida', 'corrSal');
+  if (/TIEMPO ADICIONAL [\d.,]+ h SIN AUTORIZAR/.test(e)){ add('Extra autorizada', 'extraSi'); add('No autorizada', 'extraNo'); add('Olvidó marcar salida', 'corrSal'); }
+  if (/FALTAN [\d.,]+ h/.test(e)) add('Justificar faltante', 'faltan');
+  if (/SALIÓ \d+ min ANTES/.test(e)){ add('Ausencia parcial', 'salioAntes'); add('Cambio de horario', 'cambio'); }
+  if (/(SÁBADO|DOMINGO|FERIADO) SIN AUTORIZAR/.test(e)) add('Trabajo día no laborable', 'nolab');
+  if (/ATRASO/.test(e) && !b.length) add('Atraso autorizado', 'cambio');
+  if (/DÍA NO ESPERADO/.test(e)) b.push('<span class="mut">Consultar con Juan.</span>');
+  add('Otra…', 'otra');
+  return b.join('');
+}
+
+function resolver(i, k){
+  var p = PEND[i]; ctxPend = p; limpiar(true);
+  $('fFecha').value = p.fecha; $('fEmpleado').value = p.empleado;
+  var m = function(re){ var r = p.estado.match(re); return r ? num(r[1]) : ''; };
+  var tipo = '', ef = '', d = '', h = '', f = '', mot = '';
+  switch(k){
+    case 'falto':   tipo='AUSENCIA DIA COMPLETO'; f=8; break;
+    case 'nomarco': tipo='CORRECCION DE MARCAJE'; ef='SIN EFECTO'; break;
+    case 'corrEnt': tipo='CORRECCION DE MARCAJE'; ef='SIN EFECTO'; break;
+    case 'corrSal': tipo='CORRECCION DE MARCAJE'; ef='SIN EFECTO'; break;
+    case 'extraSi': tipo='TIEMPO ADICIONAL'; ef='EXTRA'; f=m(/TIEMPO ADICIONAL ([\d.,]+) h/); break;
+    case 'extraNo': tipo='TIEMPO ADICIONAL'; ef='SIN EFECTO'; f=0; mot='Tiempo adicional no autorizado — no se paga'; break;
+    case 'faltan':  tipo='AUSENCIA PARCIAL'; f=m(/FALTAN ([\d.,]+) h/); break;
+    case 'salioAntes': tipo='AUSENCIA PARCIAL'; f=+(m(/SALIÓ (\d+) min/)/60).toFixed(2); break;
+    case 'cambio':  tipo='CAMBIO DE HORARIO'; ef='SIN EFECTO'; d=p.entrada; break;
+    case 'nolab':   tipo='TRABAJO DIA NO LABORABLE'; ef='EXTRA'; d=p.entrada; h=p.salida; break;
+  }
+  if (tipo){ $('fTipo').value = tipo; }
+  onTipo();
+  if (ef) { $('fEfecto').value = ef; onEfecto(); }
+  if (d) $('fDesde').value = d.length===4 ? '0'+d : d;
+  if (h) $('fHasta').value = h.length===4 ? '0'+h : h;
+  if (f !== '' && !isNaN(f)) $('fHoras').value = f;
+  if (mot) $('fMotivo').value = mot;
+  if (tipo === 'CAMBIO DE HORARIO') onDesde();
+  var motE = [p.motEnt, p.motSal].filter(Boolean).join(' · ');
+  $('ctxBox').innerHTML = '<b>' + p.empleado + '</b> · ' + p.dia + ' ' + p.fechaTxt +
+     '<div class="estado e-warn">' + p.estado + '</div>' +
+     '<div class="mut">Programado ' + (p.entProg||'—') + '–' + (p.salProg||'—') + ' · Marcó ' + (p.entrada||'—') + '–' + (p.salida||'—') + '</div>' +
+     (motE ? '<div class="mut">💬 "' + esc(motE) + '"</div>' : '') +
+     (k==='nomarco'||k==='corrEnt'||k==='corrSal' ? '<div class="msg warn">Ponga la hora REAL verificada (cámara, aviso). No use la hora programada si no la comprobó.</div>' : '');
+  $('ctxBox').classList.remove('hide');
+  onCambio();
+  tab('N');
+}
+
+// ---------- Formulario dinámico ----------
+var AYUDA = {
+  'CAMBIO DE HORARIO':'Nueva ventana del día. La salida se calcula sola (entrada + jornada + almuerzo). Si trabajó menos, cargue además una AUSENCIA PARCIAL.',
+  'TIEMPO ADICIONAL':'Se quedó o entró antes. Autorizado → EXTRA. Para devolver horas → REPOSICION. No autorizado → Horas 0 y SIN EFECTO.',
+  'AUSENCIA PARCIAL':'Se fue antes, llegó tarde con permiso o faltó un rato. Corte de luz / toque de queda → SIN SUELDO.',
+  'AUSENCIA DIA COMPLETO':'Faltó todo el día. Horas = 8 siempre. Salud sin certificado → SIN SUELDO (si luego trae certificado, se cambia a CON SUELDO).',
+  'CORRECCION DE MARCAJE':'Olvido o error de marcaje. Solo con verificación. Desde = entrada real, Hasta = salida real.',
+  'TRABAJO DIA NO LABORABLE':'Sábado, domingo o feriado. Sin esta novedad no se paga.',
+  'AJUSTE DE SALDO':'Solo con indicación de Juan. Horas negativas para restar.',
+  'DESCUENTO DE SALDO':'Solo con indicación de Juan. Cierra una deuda de horas descontándola del sueldo.',
+  'SIN ALMUERZO':'Ese día no se le descuenta el almuerzo (ej: Manuel no almorzó y no respondió en el Form).'
+};
+
+function onTipo(){
+  var t = $('fTipo').value;
+  var efs = t && CFG.efectosPorTipo[t] ? CFG.efectosPorTipo[t] : CFG.efectos;
+  llenarSelect('fEfecto', efs, efs.length > 1 ? '— elegir —' : '');
+  $('tipoHint').textContent = AYUDA[t] || '';
+  var show = function(id, v){ $(id).classList.toggle('hide', !v); };
+  var usaDE = ['CAMBIO DE HORARIO','AUSENCIA PARCIAL','CORRECCION DE MARCAJE','TRABAJO DIA NO LABORABLE'].indexOf(t) >= 0;
+  var usaF  = ['TIEMPO ADICIONAL','AUSENCIA PARCIAL','AUSENCIA DIA COMPLETO','AJUSTE DE SALDO','DESCUENTO DE SALDO'].indexOf(t) >= 0;
+  show('bHoras2', usaDE); show('bHoras', usaF);
+  show('bVerif', t === 'CORRECCION DE MARCAJE');
+  show('bTurno', t === 'TRABAJO DIA NO LABORABLE' && $('fFecha').value && dow($('fFecha').value) === 6);
+  $('lDesde').textContent = t==='CORRECCION DE MARCAJE' ? 'Entrada real' : t==='CAMBIO DE HORARIO' ? 'Nueva entrada' : 'Hora desde';
+  $('lHasta').textContent = t==='CORRECCION DE MARCAJE' ? 'Salida real' : t==='CAMBIO DE HORARIO' ? 'Nueva salida (automática)' : 'Hora hasta';
+  $('fHasta').readOnly = (t === 'CAMBIO DE HORARIO');
+  $('fHoras').readOnly = (t === 'AUSENCIA DIA COMPLETO');
+  if (t === 'AUSENCIA DIA COMPLETO') $('fHoras').value = 8;
+  $('horasHint').textContent = t==='AUSENCIA DIA COMPLETO' ? 'Siempre 8, incluso SIN SUELDO.' :
+                               t==='AUSENCIA PARCIAL' ? 'Llene las horas o la hora desde/hasta.' : '';
+  turno = ''; setSeg('segTurno', '');
+  onEfecto();
+}
+
+function onEfecto(){
+  var t = $('fTipo').value, ef = $('fEfecto').value;
+  var h = '';
+  if (t==='TIEMPO ADICIONAL' && ef==='SIN EFECTO'){ $('fHoras').value = 0; $('fHoras').readOnly = true; h = 'No autorizado: Horas = 0, cierra la alerta sin pagar.'; }
+  else if (t==='TIEMPO ADICIONAL'){ $('fHoras').readOnly = false; }
+  if (ef==='REPOSICION') h = 'Paga a valor normal y descuenta del saldo. No se puede en sábado/domingo.';
+  if (ef==='A REPONER') h = 'No se paga y suma al saldo a reponer.';
+  if (t==='TIEMPO ADICIONAL' && ef==='EXTRA') h = 'Ojo: si ese día no completó su jornada, la extra no se paga (candado del sistema).';
+  $('efHint').textContent = h;
+}
+
+function onTurno(){
+  var t = turno;
+  $('bHoras2').classList.toggle('hide', !!t);
+  if (t){ $('fDesde').value=''; $('fHasta').value=''; }
+}
+
+function onDesde(){
+  if ($('fTipo').value !== 'CAMBIO DE HORARIO') return;
+  var e = emp(), d = $('fDesde').value;
+  if (!e || !d) return;
+  var mins = Math.round((e.jornada + e.almuerzo) * 60);
+  var p = d.split(':').map(Number);
+  var tot = (p[0]*60 + p[1] + mins) % 1440;
+  $('fHasta').value = String(Math.floor(tot/60)).padStart(2,'0') + ':' + String(tot%60).padStart(2,'0');
+}
+
+function onCambio(){
+  var e = emp(), f = $('fFecha').value;
+  $('horHint').textContent = e ? 'Horario: ' + e.entrada + '–' + e.salida + ' · jornada ' + e.jornada + ' h · almuerzo ' + e.almuerzo + ' h' : '';
+  if (f){
+    var dn = ['domingo','lunes','martes','miércoles','jueves','viernes','sábado'][dow(f)];
+    var fer = CFG.feriados.indexOf(f) >= 0 ? ' · FERIADO' : '';
+    $('fechaHint').textContent = dn + fer;
+  }
+  if ($('fTipo').value === 'TRABAJO DIA NO LABORABLE') onTipo();
+  onDesde();
+}
+
+function leer(){
+  var motivo = $('fMotivo').value.trim();
+  var t = $('fTipo').value;
+  if (t === 'CORRECCION DE MARCAJE' && $('fVerif').value && !/verificado/i.test(motivo)) motivo = $('fVerif').value + '. ' + motivo;
+  var usaDE = !$('bHoras2').classList.contains('hide');
+  var usaF = !$('bHoras').classList.contains('hide');
+  return {
+    fecha: $('fFecha').value, empleado: $('fEmpleado').value, tipo: t,
+    desde: usaDE ? $('fDesde').value : '', hasta: usaDE ? $('fHasta').value : '',
+    horas: usaF && $('fHoras').value !== '' ? num($('fHoras').value) : '',
+    efecto: $('fEfecto').value, turno: turno, motivo: motivo,
+    autorizado: aut, autorizacion: autz
+  };
+}
+
+function revisar(){
+  var n = leer(); $('errBox').innerHTML = '';
+  if (n.tipo === 'CORRECCION DE MARCAJE' && !$('fVerif').value && !/verificado/i.test(n.motivo)){
+    $('errBox').innerHTML = '<div class="msg err">Indique cómo se verificó la hora real.</div>'; return;
+  }
+  var filas = [['Fecha (A)', n.fecha.split('-').reverse().join('/')], ['Empleado (B)', n.empleado], ['Tipo (C)', n.tipo],
+    ['Desde (D)', n.desde||'—'], ['Hasta (E)', n.hasta||'—'], ['Horas (F)', n.horas===''?'—':n.horas],
+    ['Efecto (H)', n.efecto], ['Turno sáb. (I)', n.turno||'—'], ['Motivo (J)', n.motivo],
+    ['Autorizó (K)', n.autorizado||'—'], ['Autorización (L)', n.autorizacion||'—']];
+  $('prevTbl').innerHTML = filas.map(function(r){ return '<tr><td>' + r[0] + '</td><td>' + esc(r[1]) + '</td></tr>'; }).join('');
+  $('resBox').innerHTML = ''; $('btnOk').disabled = false; $('btnOk').textContent = 'Guardar'; $('btnOk').onclick = function(){ guardar(false); };
+  $('modal').classList.remove('hide');
+}
+
+function guardar(forzar){
+  var n = leer(); n.forzar = forzar;
+  $('btnOk').disabled = true; $('btnOk').textContent = 'Guardando…';
+  apiPost('guardarNovedad', { novedad: n }).then(function(r){
+    if (r.ok){
+      var c = r.control || '';
+      var cls = c.indexOf('⛔') === 0 ? 'err' : c.indexOf('⚠') === 0 ? 'warn' : 'ok';
+      $('resBox').innerHTML = '<div class="msg ' + cls + '">Guardado en la fila ' + r.fila + '.<br>Control (M): <b>' + esc(c) + '</b><br>Horas efectivas (G): ' + esc(r.horasEfectivas||'—') +
+        (cls==='err' ? '<br>La fila quedó con error: corríjala en la hoja.' : '') + '</div>';
+      $('btnOk').textContent = 'Listo'; $('btnOk').disabled = false;
+      $('btnOk').onclick = function(){
+        cerrar();
+        if (ctxPend){ PEND = PEND.filter(function(x){ return x !== ctxPend; }); pintarPendientes(); }
+        limpiar(); tab('P');
+        setTimeout(cargarPendientes, 500);
+      };
+    } else {
+      $('resBox').innerHTML = '<div class="msg err">' + r.errores.map(esc).join('<br>') + '</div>' +
+        (r.duplicado ? '<button class="btn full" onclick="guardar(true)">Guardar igual</button>' : '');
+      $('btnOk').disabled = false; $('btnOk').textContent = 'Guardar';
+    }
+  }).catch(function(e){
+    $('resBox').innerHTML = '<div class="msg err">' + esc(e && e.message ? e.message : e) +
+      '<br>La novedad NO se guardó. Vuelva a intentarlo.</div>';
+    $('btnOk').disabled = false; $('btnOk').textContent = 'Guardar';
+  });
+}
+
+function cerrar(){ $('modal').classList.add('hide'); }
+
+function limpiar(mantenerCtx){
+  ['fDesde','fHasta','fHoras','fMotivo'].forEach(function(id){ $(id).value = ''; });
+  $('fTipo').value = ''; $('fVerif').value = ''; $('errBox').innerHTML = '';
+  aut = ''; autz = ''; turno = ''; setSeg('segAut',''); setSeg('segAutz',''); setSeg('segTurno','');
+  if (!mantenerCtx){ ctxPend = null; $('ctxBox').classList.add('hide'); $('fEmpleado').value = ''; $('fFecha').value = CFG ? CFG.hoy : ''; }
+  onTipo();
+}
+</script>
 </body>
 </html>
