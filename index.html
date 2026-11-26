@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#1a3a6b">
+<title>Novedades de horario · Mister Pacas</title>
+<link rel="icon" href="data:,">
+<style>
+  html, body { margin:0; padding:0; height:100%; overflow:hidden; background:#1a3a6b; }
+  iframe { display:block; border:0; width:100%; height:100%; }
+  .aviso { font:16px/1.5 system-ui, -apple-system, sans-serif; padding:20px; color:#fff; }
+  .aviso a { color:#9ecbff; word-break:break-all; }
+</style>
+</head>
+<body>
+
+<!--
+  ENVOLTORIO · Novedades de horario · Mister Pacas
+  26/11/2026
+
+  POR QUE EXISTE
+   Cuando alguien tiene varias cuentas de Google iniciadas en su navegador, Google
+   le inserta un indice de cuenta a la direccion de la aplicacion
+   (script.google.com/macros/u/3/s/.../exec). Esa forma no es una ruta valida para una
+   implementacion y Google responde con la pantalla de error de Drive. Esta pagina
+   carga la aplicacion dentro de un iframe desde un dominio que no es de Google, asi
+   que ese prefijo no puede aparecer. Ademas el iframe ocupa el alto real de la
+   pantalla, cosa que Google Sites no permite.
+
+  REQUISITO EN EL SCRIPT (ya cumplido y verificado el 26/11/2026)
+   El doGet de la aplicacion termina con
+       .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL)
+   Sin esa linea Google bloquea el iframe y aqui solo se veria el aviso de abajo.
+
+  MANTENIMIENTO
+   Si algun dia cambia la URL de la aplicacion (solo pasa si se crea una
+   implementacion nueva en vez de editar la existente), se cambia unicamente el
+   atributo src del iframe y se vuelve a subir este archivo.
+-->
+
+<iframe
+  src="https://script.google.com/macros/s/AKfycbyY1NU9XxuIVpDo5JY5k35EYhSCNFb_jbZCb1U3MrG9ba20PFQE6MTTRSfM-_qHOs6U/exec"
+  title="Novedades de horario"
+  allow="clipboard-write">
+  <p class="aviso">
+    Este navegador no puede mostrar la aplicacion incrustada.
+    Abrala directamente aqui:
+    <a href="https://script.google.com/macros/s/AKfycbyY1NU9XxuIVpDo5JY5k35EYhSCNFb_jbZCb1U3MrG9ba20PFQE6MTTRSfM-_qHOs6U/exec">abrir Novedades de horario</a>
+  </p>
+</iframe>
+
+</body>
+</html>
