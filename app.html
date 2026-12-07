@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Mister Pacas · Registro de tandas</title>
+<title>Mister Pacas · App Clasificación</title>
 <style>
-  :root{--az:#1a3a63;--az2:#dfe6ee;--gr:#1e7e45;--ro:#c0392b;--bo:#d7dde6;--gy:#5f6368}
+  :root{--az:#1a3a63;--az2:#dfe6ee;--gr:#1e7e45;--ro:#c0392b;--am:#b26a00;--bo:#d7dde6;--gy:#5f6368}
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;margin:0;
        background:#f4f6f9;color:#222;font-size:16px;padding-bottom:110px}
@@ -53,21 +53,49 @@
   .msg.ok{background:#e7f5ec;border:1px solid var(--gr);color:#14522d}
   .msg.err{background:#fdecea;border:1px solid var(--ro);color:#8a2419}
   .vacio{color:var(--gy);font-size:14px;text-align:center;padding:14px}
+
+  /* ---- Categorización ---- */
+  .cat{margin-top:12px;border-top:1px dashed var(--bo);padding-top:10px}
+  .cat>h5{margin:0 0 2px;font-size:14px;color:var(--az);display:flex;align-items:center;gap:6px}
+  .cat>p{margin:2px 0 8px;font-size:12px;color:var(--gy)}
+  .cfila{display:flex;gap:6px;align-items:center;margin-bottom:6px}
+  .cfila select{flex:1 1 38%;min-width:0;padding:9px 6px;font-size:15px}
+  .cfila select.cal{flex:1 1 30%}
+  .cfila input{flex:0 0 64px;padding:9px 4px;font-size:15px}
+  .cx{flex:none;width:34px;height:38px;border:1px solid var(--bo);background:#fff;color:var(--ro);
+      border-radius:8px;font-size:17px;line-height:1;cursor:pointer;padding:0}
+  .cbtns{display:flex;gap:8px;margin-top:4px}
+  .cbtns button{flex:1;background:#fff;border:1.5px solid var(--az);color:var(--az);
+      border-radius:8px;padding:10px;font-size:14px;font-weight:600;cursor:pointer;font-family:inherit}
+  .cres{margin-top:8px;font-size:13px;border-radius:8px;padding:8px 10px;line-height:1.45}
+  .cres.ok{background:#e7f5ec;color:#14522d}
+  .cres.dif{background:#fff6e5;color:var(--am)}
+  .cres.na{background:#f1f3f6;color:var(--gy)}
+
+  /* ---- Copy de WhatsApp ---- */
+  .copy{background:#fff;border:2px solid var(--gr);border-radius:10px;padding:14px;margin-bottom:12px}
+  .copy h3{margin:0 0 4px;font-size:16px;color:#14522d}
+  .copy p{margin:0 0 10px;font-size:13px;color:var(--gy)}
+  .copy textarea{height:230px;font-size:13px;line-height:1.4;font-family:
+      ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;white-space:pre}
+  .copy .cp{background:var(--gr);color:#fff;border:none;border-radius:8px;padding:13px;
+      font-size:16px;font-weight:bold;width:100%;margin-top:10px;cursor:pointer;font-family:inherit}
 </style>
 </head>
 <body>
 <header>
-  <h1>Registro de tandas · Clasificación</h1>
+  <h1>App Clasificación · Mister Pacas</h1>
   <div id="sub">Cargando…</div>
 </header>
 
 <div class="wrap">
   <div id="msg"></div>
+  <div id="copyBox"></div>
 
   <div class="card">
-    <p class="paso"><span class="num">1</span> ¿Quiénes trabajaron esta tanda?</p>
-    <p class="ayuda">Marque a todas las personas del grupo. Las prendas se reparten entre ellas
-      y los minutos se cuentan completos para cada una.</p>
+    <p class="paso"><span class="num">1</span> ¿Quiénes trabajaron?</p>
+    <p class="ayuda">Marque a todas las personas del grupo, incluida la que está registrando.
+      Las prendas se reparten entre ellas y los minutos se cuentan completos para cada una.</p>
     <div class="chips" id="personas"></div>
   </div>
 
@@ -82,13 +110,13 @@
   </div>
 
   <div class="card">
-    <p class="paso"><span class="num">3</span> Prendas de cada paca</p>
+    <p class="paso"><span class="num">3</span> Prendas y categorización de cada paca</p>
     <div id="pacas"><p class="vacio">Agregue pacas en el paso 2.</p></div>
   </div>
 
   <div class="card">
     <p class="paso"><span class="num">4</span> Tiempo del grupo</p>
-    <p class="ayuda">Los minutos de toda la tanda, no de cada paca. El sistema los reparte
+    <p class="ayuda">Los minutos de todo el trabajo, no de cada paca. El sistema los reparte
       entre las pacas según las prendas de cada una.</p>
     <div class="fila">
       <div><label>Minutos clasificando</label><input id="minClas" type="number" min="1" inputmode="numeric"></div>
@@ -126,6 +154,10 @@ function jsonp(params, ok, fail){
 }
 
 function apiDatos(ok, fail){ jsonp('api=datos', ok, fail); }
+
+function apiPrenda(nombre, quien, ok, fail){
+  jsonp('api=prenda&nombre=' + encodeURIComponent(nombre) + '&quien=' + encodeURIComponent(quien), ok, fail);
+}
 
 function apiGuardar(datos, ok, fail){
   var respondido = false;
@@ -166,6 +198,9 @@ apiDatos(iniciar, function(e){
 function iniciar(d){
   if(!d || !d.ok){ $('sub').textContent='Error'; msg((d && d.error) || (d && d.mensaje) || 'No se pudo cargar.','err'); return; }
   DATOS = d;
+  if(!DATOS.prendas) DATOS.prendas = [];
+  if(!DATOS.calidadesCateg) DATOS.calidadesCateg = ['Premium','AAA','Eco'];
+  if(!DATOS.mapaCateg) DATOS.mapaCateg = {'Premium':'pre','AAA':'aaa','Eco':'eco'};
   $('sub').textContent = d.hoy + ' · ' + d.pacas.length + ' pacas en el catálogo';
   d.personas.forEach(function(p){
     var c = document.createElement('div');
@@ -197,13 +232,134 @@ $('q').addEventListener('input', function(){
 
 function agregar(p){
   var rep = SEL.filter(function(x){ return x.nom===p.nom; }).length;
-  SEL.push({ nom:p.nom, etq:p.etq, tipo:'', origen:'', que:'', cant:{} });
+  SEL.push({ nom:p.nom, etq:p.etq, tipo:'', origen:'', que:'', cant:{}, categ:[] });
   $('q').value=''; $('resultados').style.display='none';
-  msg(rep ? '"' + p.nom + '" queda ' + (rep+1) + ' veces en esta tanda.' : '', 'ok');
+  msg(rep ? '"' + p.nom + '" queda ' + (rep+1) + ' veces en este registro.' : '', 'ok');
   pintar();
 }
 
 function quitar(i){ SEL.splice(i,1); pintar(); }
+
+/* ---------- Categorización ---------- */
+
+function opciones(lista, sel){
+  return lista.map(function(v){
+    return '<option value="'+esc(v)+'"'+(sel===v?' selected':'')+'>'+esc(v)+'</option>';
+  }).join('');
+}
+
+function htmlCateg(i){
+  var p = SEL[i];
+  var filas = p.categ.map(function(c, j){
+    return '<div class="cfila">'+
+      '<select data-ci="'+i+'" data-cj="'+j+'" data-cf="prenda">'+
+        '<option value="">Prenda…</option>'+opciones(DATOS.prendas, c.prenda)+'</select>'+
+      '<select class="cal" data-ci="'+i+'" data-cj="'+j+'" data-cf="calidad">'+
+        '<option value="">Calidad…</option>'+opciones(DATOS.calidadesCateg, c.calidad)+'</select>'+
+      '<input type="number" min="1" inputmode="numeric" placeholder="0" '+
+        'data-ci="'+i+'" data-cj="'+j+'" data-cf="cant" value="'+(c.cant===''||c.cant==null?'':c.cant)+'">'+
+      '<button class="cx" data-cq="'+i+'" data-cqj="'+j+'" title="Quitar">×</button>'+
+    '</div>';
+  }).join('');
+
+  return '<h5>🔎 Categorización de esta paca</h5>'+
+    '<p>Qué prendas trae, cuántas y de qué calidad. Ejemplo: Blusas · Premium · 5.</p>'+
+    (filas || '<p class="vacio" style="padding:6px">Sin prendas categorizadas todavía.</p>')+
+    '<div class="cbtns">'+
+      '<button data-cadd="'+i+'">+ Agregar prenda</button>'+
+      '<button data-cnew="'+i+'">✚ Prenda nueva</button>'+
+    '</div>'+
+    '<div class="cres" id="cres'+i+'"></div>';
+}
+
+function pintarCateg(i){
+  var cont = document.getElementById('cat'+i);
+  if(!cont) return;
+  cont.innerHTML = htmlCateg(i);
+  enlazarCateg(cont);
+  sincronizar();
+}
+
+function enlazarCateg(cont){
+  Array.prototype.forEach.call(cont.querySelectorAll('[data-cf]'), function(el){
+    var i = Number(el.dataset.ci), j = Number(el.dataset.cj), f = el.dataset.cf;
+    var ev = (el.tagName === 'SELECT') ? 'onchange' : 'oninput';
+    el[ev] = function(){
+      SEL[i].categ[j][f] = (f === 'cant')
+        ? (el.value === '' ? '' : Number(el.value))
+        : el.value;
+      sincronizar();
+    };
+  });
+  Array.prototype.forEach.call(cont.querySelectorAll('[data-cq]'), function(b){
+    b.onclick = function(){
+      SEL[Number(b.dataset.cq)].categ.splice(Number(b.dataset.cqj), 1);
+      pintarCateg(Number(b.dataset.cq));
+    };
+  });
+  Array.prototype.forEach.call(cont.querySelectorAll('[data-cadd]'), function(b){
+    b.onclick = function(){
+      var i = Number(b.dataset.cadd);
+      SEL[i].categ.push({ prenda:'', calidad:'', cant:'' });
+      pintarCateg(i);
+    };
+  });
+  Array.prototype.forEach.call(cont.querySelectorAll('[data-cnew]'), function(b){
+    b.onclick = function(){ nuevaPrenda(Number(b.dataset.cnew), b); };
+  });
+}
+
+function nuevaPrenda(i, boton){
+  var nom = window.prompt('Nombre de la prenda nueva (quedará disponible para todos):', '');
+  if(nom === null) return;
+  nom = nom.replace(/\s+/g,' ').trim();
+  if(!nom) return;
+  boton.disabled = true; boton.textContent = 'Guardando…';
+  apiPrenda(nom, PERS.join(', '), function(r){
+    boton.disabled = false; boton.textContent = '✚ Prenda nueva';
+    if(r && r.ok){
+      DATOS.prendas = r.prendas || DATOS.prendas;
+      SEL[i].categ.push({ prenda:r.prenda, calidad:'', cant:'' });
+      pintarCateg(i);
+      msg(r.mensaje, 'ok');
+    } else {
+      msg((r && r.mensaje) || 'No se pudo agregar la prenda.', 'err');
+    }
+  }, function(e){
+    boton.disabled = false; boton.textContent = '✚ Prenda nueva';
+    msg('No se pudo agregar la prenda: ' + e.message, 'err');
+  });
+}
+
+/* Compara lo categorizado contra el conteo por calidad del paso 3. Avisa, no bloquea. */
+function cotejar(i){
+  var p = SEL[i], el = document.getElementById('cres'+i);
+  if(!el) return;
+  var usadas = p.categ.filter(function(c){ return c.prenda && c.calidad && Number(c.cant) > 0; });
+  if(!usadas.length){
+    el.className = 'cres na';
+    el.textContent = 'Sin categorizar. Se puede guardar igual, pero esta paca no aportará detalle de prendas.';
+    return;
+  }
+  var lineas = [], hayDif = false, total = 0;
+  DATOS.calidadesCateg.forEach(function(cal){
+    var suma = 0;
+    usadas.forEach(function(c){ if(c.calidad === cal) suma += Number(c.cant); });
+    total += suma;
+    var id = DATOS.mapaCateg[cal];
+    var contado = Number(p.cant[id] || 0);
+    if(suma === 0 && contado === 0) return;
+    var ok = (suma === contado);
+    if(!ok) hayDif = true;
+    lineas.push((ok ? '✔ ' : '⚠ ') + cal + ': ' + suma + ' categorizadas / ' + contado + ' contadas');
+  });
+  el.className = 'cres ' + (hayDif ? 'dif' : 'ok');
+  el.textContent = lineas.join('  ·  ') + (hayDif
+    ? '  — revise los números; se puede guardar igual.'
+    : '  — todo cuadra.');
+}
+
+/* ---------- Pacas ---------- */
 
 function pintar(){
   var cont = $('pacas');
@@ -237,6 +393,7 @@ function pintar(){
       '<input data-i="'+i+'" data-f="que" value="'+esc(p.que)+'" placeholder="ej: blusas, jeans de mujer">'+
       '<div class="cant">'+cant+'</div>'+
       '<div class="tot" id="tot'+i+'"></div>'+
+      '<div class="cat" id="cat'+i+'">'+htmlCateg(i)+'</div>'+
     '</div>';
   }).join('');
 
@@ -252,6 +409,7 @@ function pintar(){
       sincronizar();
     };
   });
+  enlazarCateg(cont);
   sincronizar();
 }
 
@@ -263,11 +421,13 @@ function sincronizar(){
   PERS = Array.prototype.filter.call($('personas').children, function(c){
     return c.classList.contains('on'); }).map(function(c){ return c.dataset.v; });
 
-  var total=0;
+  var total=0, categTotal=0;
   SEL.forEach(function(p,i){
     var t = totalPaca(p); total += t;
     var el = $('tot'+i);
     if(el) el.textContent = t ? t+' prendas en esta paca' : 'Falta contar las prendas';
+    p.categ.forEach(function(c){ if(c.prenda && c.calidad && Number(c.cant) > 0) categTotal += Number(c.cant); });
+    cotejar(i);
   });
 
   var min = Number($('minClas').value||0);
@@ -276,6 +436,7 @@ function sincronizar(){
   partes.push(SEL.length ? SEL.length+' paca(s)' : 'sin pacas');
   partes.push(PERS.length ? PERS.length+' persona(s)' : 'sin personas');
   if(total) partes.push(total+' prendas');
+  if(categTotal) partes.push(categTotal+' categorizadas');
   if(seg!==null) partes.push(seg+' s/prenda');
   $('resumen').textContent = partes.join(' · ');
 
@@ -285,6 +446,38 @@ function sincronizar(){
 }
 
 $('minClas').addEventListener('input', sincronizar);
+
+/* ---------- Copy de WhatsApp ---------- */
+
+function mostrarCopy(texto){
+  if(!texto){ $('copyBox').innerHTML=''; return; }
+  $('copyBox').innerHTML =
+    '<div class="copy">'+
+      '<h3>✅ Registro guardado</h3>'+
+      '<p>Copie este mensaje y <b>péguelo en el grupo de WhatsApp de Clasificación</b>.</p>'+
+      '<textarea id="copyTxt" readonly></textarea>'+
+      '<button class="cp" id="copyBtn">📋 Copiar para WhatsApp</button>'+
+    '</div>';
+  $('copyTxt').value = texto;
+  $('copyBtn').onclick = function(){
+    var b = this, ta = $('copyTxt');
+    function hecho(){ b.textContent='📋 ¡Copiado! Péguelo en el grupo de Clasificación'; 
+      setTimeout(function(){ b.textContent='📋 Copiar para WhatsApp'; }, 4000); }
+    function aMano(){
+      try {
+        ta.removeAttribute('readonly');
+        ta.focus(); ta.setSelectionRange(0, ta.value.length);
+        var ok = document.execCommand('copy');
+        ta.setAttribute('readonly','readonly');
+        if(ok) hecho(); else b.textContent='Seleccione el texto y cópielo a mano';
+      } catch(e){ b.textContent='Seleccione el texto y cópielo a mano'; }
+    }
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(ta.value).then(hecho, aMano);
+    } else { aMano(); }
+  };
+  try { window.scrollTo({top:0,behavior:'smooth'}); } catch(e){ window.scrollTo(0,0); }
+}
 
 $('guardar').onclick = function(){
   var b=this; b.disabled=true; b.textContent='Guardando…';
@@ -298,6 +491,8 @@ $('guardar').onclick = function(){
     pacas: SEL.map(function(p){
       var o = { nombre:p.nom, etq:p.etq, tipo:p.tipo, origen:p.origen, que:p.que };
       DATOS.calidades.forEach(function(c){ o[c.id] = Number(p.cant[c.id]||0); });
+      o.categ = p.categ.filter(function(c){ return c.prenda || c.calidad || c.cant; })
+        .map(function(c){ return { prenda:c.prenda, calidad:c.calidad, cant:Number(c.cant||0) }; });
       return o;
     })
   };
@@ -305,13 +500,15 @@ $('guardar').onclick = function(){
     b.disabled=false; b.textContent='Guardar';
     if(r && r.ok){
       msg(r.mensaje,'ok');
+      mostrarCopy(r.copy || '');
       SEL=[]; $('minClas').value=''; $('minCateg').value='';
       $('obsP').value=''; $('obsN').value='';
       Array.prototype.forEach.call($('personas').children,function(c){ c.classList.remove('on'); });
       pintar();
-    } else { msg((r && r.mensaje) || 'No se pudo guardar.','err'); }
+    } else { mostrarCopy(''); msg((r && r.mensaje) || 'No se pudo guardar.','err'); }
   }, function(e){
     b.disabled=false; b.textContent='Guardar';
+    mostrarCopy('');
     msg('No se pudo guardar: '+e.message,'err');
   });
 };

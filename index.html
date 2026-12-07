@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Clasificación · Cómo registrar el trabajo</title>
+<title>App Clasificación · Cómo registrar el trabajo</title>
 <style>
   /* Paleta del sistema de informes: azul marino #1a3a63. Móvil primero. */
   :root{--az:#1a3a63;--azt:#1a3a63;--az2:#e8eef6;--bo:#d7dde6;--gy:#5f6368;--vd:#1e7e45;--vd2:#e7f5ec;
@@ -37,39 +37,6 @@
 <div class="w">
 
 <style>
-  .regla{background:var(--pa);border:2px solid var(--az);border-radius:14px;padding:18px;margin-bottom:22px}
-  .regla h2{margin:0 0 14px;font-size:18px;color:var(--azt)}
-  .op{display:flex;gap:13px;align-items:flex-start;padding:13px 0;border-top:1px solid var(--bo)}
-  .op:first-of-type{border-top:none;padding-top:4px}
-  .ic{font-size:26px;line-height:1;flex:none;width:32px;text-align:center}
-  .op b{display:block;font-size:16px;margin-bottom:3px}
-  .op span{font-size:15px;color:var(--gy)}
-</style>
-<div class="regla">
-  <h2>Primero: ¿cuál de los dos uso?</h2>
-  <div class="op">
-    <div class="ic">👥</div>
-    <div><b>Trabajaron en grupo, o con varias pacas</b>
-      <span>Usen la <b style="display:inline">app de tandas</b>. Una sola persona registra por todos.</span></div>
-  </div>
-  <div class="op">
-    <div class="ic">🙋</div>
-    <div><b>Una sola persona, una sola paca</b>
-      <span>Usen el <b style="display:inline">formulario de siempre</b>.</span></div>
-  </div>
-</div>
-
-<style>
-  .alerta{background:var(--am2);border-left:4px solid var(--am);border-radius:0 10px 10px 0;
-          padding:14px 16px;margin-bottom:26px;font-size:15px}
-  .alerta b{color:var(--am)}
-</style>
-<div class="alerta">
-  <b>Nunca los dos a la vez.</b> Si una misma tanda se registra en la app y también en el
-  formulario, el sistema la cuenta dos veces y nadie se da cuenta. Un trabajo, un registro.
-</div>
-
-<style>
   h2.sec{font-size:19px;color:var(--azt);margin:30px 0 14px;padding-bottom:7px;border-bottom:2px solid var(--az2)}
   .btn{display:block;background:var(--az);color:#fff;text-decoration:none;border-radius:11px;
        padding:15px 18px;margin-bottom:11px;font-weight:600}
@@ -79,11 +46,8 @@
 </style>
 <h2 class="sec">Los accesos</h2>
 <a class="btn" href="app.html">
-  👥 App de tandas
-  <span>Grupo de personas · varias pacas a la vez</span></a>
-<a class="btn alt" href="https://forms.gle/ttS2cmcaMRzWNNte8">
-  🙋 Formulario de clasificación
-  <span>Una persona · una paca</span></a>
+  🧺 Abrir la App Clasificación
+  <span>Todo el registro de clasificación se hace aquí</span></a>
 
 <style>
   .paso{display:flex;gap:14px;margin-bottom:18px;align-items:flex-start}
@@ -110,14 +74,20 @@
 </div></div>
 
 <div class="paso"><div class="n">3</div><div>
-  <h3>Prendas de cada paca</h3>
+  <h3>Prendas y categorización de cada paca</h3>
   <p>Por cada paca: si es adulto, niño o mixta, de dónde salió, y las prendas por calidad.</p>
-  <div class="ojo">Las cantidades son <b>de esa paca</b>, no el total de la tanda.</div>
+  <div class="ojo">Las cantidades son <b>de esa paca</b>, no el total del día.</div>
+  <p style="margin-top:10px">Debajo de cada paca está la <b>categorización</b>: qué prendas
+     trae, cuántas y de qué calidad. Por ejemplo <i>Blusas · Premium · 5</i> y
+     <i>Pantalón · AAA · 6</i>. Si falta una prenda en la lista, con
+     <b>«✚ Prenda nueva»</b> la agregan y queda disponible para todos.</p>
+  <div class="ojo">La app avisa si lo categorizado no cuadra con las cantidades de arriba,
+     pero deja guardar igual.</div>
 </div></div>
 
 <div class="paso"><div class="n">4</div><div>
   <h3>Tiempo del grupo</h3>
-  <p>Los minutos de toda la tanda. No hay que repartirlos: el sistema lo hace solo según las
+  <p>Los minutos de todo el trabajo. No hay que repartirlos: el sistema lo hace solo según las
      prendas de cada paca.</p>
 </div></div>
 
@@ -129,7 +99,9 @@
 <div class="fin">
   <b>Para terminar:</b> abajo siempre se ve el resumen — cuántas pacas, cuántas personas,
   cuántas prendas y a cuántos segundos por prenda van. El botón de guardar se activa solo
-  cuando no falta nada, así que no se puede enviar una tanda incompleta.
+  cuando no falta nada, así que no se puede enviar un registro incompleto.
+  <br><br><b>Al guardar aparece un mensaje listo para WhatsApp.</b> Tóquen
+  «📋 Copiar para WhatsApp» y <b>péguenlo en el grupo de Clasificación</b>.
 </div>
 
 <style>
@@ -138,13 +110,13 @@
   .cambio h3{margin:0 0 6px;font-size:16px;color:var(--azt)}
   .cambio p{margin:0;font-size:15px;color:var(--gy)}
 </style>
-<h2 class="sec">Tres cosas que cambian en el formulario</h2>
+<h2 class="sec">Tres cosas que tener presentes</h2>
 
 <div class="cambio">
-  <h3>Una respuesta por cada paca</h3>
-  <p>Si en un rato trabajaron prendas de tres pacas distintas, son tres respuestas. Y los
-     minutos son los de esa paca: si estuvieron 3 horas repartidas entre tres pacas,
-     repartan los minutos entre las tres.</p>
+  <h3>Ya no se usa el formulario de Google</h3>
+  <p>Desde ahora <b>todo el registro de clasificación se hace en la app</b>. Si tenían el
+     formulario guardado en el celular, bórrenlo: un mismo trabajo registrado dos veces se
+     cuenta dos veces y nadie se da cuenta.</p>
 </div>
 
 <div class="cambio">
@@ -155,16 +127,15 @@
 
 <div class="cambio">
   <h3>«Mixta» ya cuenta bien</h3>
-  <p>Cuando la tanda trae ropa de adulto y de niño junta, elijan «Mixta». Antes esas tandas
-     quedaban sin meta de velocidad y bajaban el promedio de quien las hacía. Ya está corregido.</p>
+  <p>Cuando una paca trae ropa de adulto y de niño junta, elijan «Mixta». Antes esos registros
+     quedaban sin meta de velocidad y bajaban el promedio de quien los hacía. Ya está corregido.</p>
 </div>
 
 <style>
   .pie{margin-top:34px;padding-top:16px;border-top:1px solid var(--bo);
        font-size:14px;color:var(--gy)}
 </style>
-<p class="pie">Cualquier duda o algo que no cuadre, avisen a Carlos. Esta semana usen la app
-  y cuenten qué les falta o qué les estorba, antes de dejarla como la forma oficial.</p>
+<p class="pie">Cualquier duda o algo que no cuadre, avisen a Carlos.</p>
 
 </div>
 </body>
