@@ -58,12 +58,14 @@
   .cat{margin-top:12px;border-top:1px dashed var(--bo);padding-top:10px}
   .cat>h5{margin:0 0 2px;font-size:14px;color:var(--az);display:flex;align-items:center;gap:6px}
   .cat>p{margin:2px 0 8px;font-size:12px;color:var(--gy)}
-  .cfila{display:flex;gap:6px;align-items:center;margin-bottom:6px}
-  .cfila select{flex:1 1 38%;min-width:0;padding:9px 6px;font-size:15px}
-  .cfila select.cal{flex:1 1 30%}
-  .cfila input{flex:0 0 64px;padding:9px 4px;font-size:15px}
-  .cx{flex:none;width:34px;height:38px;border:1px solid var(--bo);background:#fff;color:var(--ro);
-      border-radius:8px;font-size:17px;line-height:1;cursor:pointer;padding:0}
+  .cgrp{margin-bottom:8px}
+  .chead{width:100%;display:flex;justify-content:space-between;align-items:center;gap:8px;
+      background:#fff;border:1.5px solid var(--bo);border-radius:8px;padding:11px 12px;
+      font-size:15px;font-weight:600;color:var(--az);cursor:pointer;font-family:inherit;text-align:left}
+  .chead.on{border-color:var(--az);border-bottom-left-radius:0;border-bottom-right-radius:0}
+  .chead .csub{font-weight:400;font-size:13px;color:var(--gy);flex:none}
+  .cbody{border:1.5px solid var(--az);border-top:none;border-radius:0 0 8px 8px;
+      padding:10px 12px;margin-top:0;background:#fff}
   .cbtns{display:flex;gap:8px;margin-top:4px}
   .cbtns button{flex:1;background:#fff;border:1.5px solid var(--az);color:var(--az);
       border-radius:8px;padding:10px;font-size:14px;font-weight:600;cursor:pointer;font-family:inherit}
@@ -232,7 +234,7 @@ $('q').addEventListener('input', function(){
 
 function agregar(p){
   var rep = SEL.filter(function(x){ return x.nom===p.nom; }).length;
-  SEL.push({ nom:p.nom, etq:p.etq, tipo:'', origen:'', que:'', cant:{}, categ:[] });
+  SEL.push({ nom:p.nom, etq:p.etq, tipo:'', origen:'', que:'', cant:{}, cat:{} });
   $('q').value=''; $('resultados').style.display='none';
   msg(rep ? '"' + p.nom + '" queda ' + (rep+1) + ' veces en este registro.' : '', 'ok');
   pintar();
@@ -241,35 +243,47 @@ function agregar(p){
 function quitar(i){ SEL.splice(i,1); pintar(); }
 
 /* ---------- Categorización ---------- */
+var ABIERTO = {};
+var ICO_CAL = { 'Premium':'\u{1F947}', 'AAA':'\u{1F948}', 'Eco':'\u{1F949}' };
 
-function opciones(lista, sel){
-  return lista.map(function(v){
-    return '<option value="'+esc(v)+'"'+(sel===v?' selected':'')+'>'+esc(v)+'</option>';
-  }).join('');
+function catObj(p){
+  if(!p.cat) p.cat = {};
+  DATOS.calidadesCateg.forEach(function(c){ if(!p.cat[c]) p.cat[c] = {}; });
+  return p.cat;
+}
+
+function sumaCal(p, cal){
+  var t = 0, m = catObj(p)[cal];
+  for(var k in m){ if(Object.prototype.hasOwnProperty.call(m,k)) t += Number(m[k]||0); }
+  return t;
 }
 
 function htmlCateg(i){
-  var p = SEL[i];
-  var filas = p.categ.map(function(c, j){
-    return '<div class="cfila">'+
-      '<select data-ci="'+i+'" data-cj="'+j+'" data-cf="prenda">'+
-        '<option value="">Prenda…</option>'+opciones(DATOS.prendas, c.prenda)+'</select>'+
-      '<select class="cal" data-ci="'+i+'" data-cj="'+j+'" data-cf="calidad">'+
-        '<option value="">Calidad…</option>'+opciones(DATOS.calidadesCateg, c.calidad)+'</select>'+
-      '<input type="number" min="1" inputmode="numeric" placeholder="0" '+
-        'data-ci="'+i+'" data-cj="'+j+'" data-cf="cant" value="'+(c.cant===''||c.cant==null?'':c.cant)+'">'+
-      '<button class="cx" data-cq="'+i+'" data-cqj="'+j+'" title="Quitar">×</button>'+
+  var p = SEL[i], cat = catObj(p);
+  var grupos = DATOS.calidadesCateg.map(function(cal){
+    var k = i + '|' + cal, abierto = !!ABIERTO[k], sub = sumaCal(p, cal);
+    var campos = DATOS.prendas.map(function(pr){
+      var v = cat[cal][pr.nom];
+      return '<div><label>' + esc(pr.ico) + ' ' + esc(pr.nom) + '</label>' +
+        '<input type="number" min="0" inputmode="numeric" placeholder="0" ' +
+        'data-ci="' + i + '" data-cal="' + esc(cal) + '" data-pr="' + esc(pr.nom) + '" ' +
+        'value="' + (v === '' || v == null ? '' : v) + '"></div>';
+    }).join('');
+    return '<div class="cgrp">' +
+      '<button class="chead' + (abierto ? ' on' : '') + '" data-ctog="' + esc(k) + '">' +
+        '<span>' + esc(ICO_CAL[cal] || '') + ' ' + esc(cal) + '</span>' +
+        '<span class="csub">' + (sub ? sub + ' prendas' : 'sin contar') +
+        '  ' + (abierto ? '\u25B4' : '\u25BE') + '</span>' +
+      '</button>' +
+      (abierto ? '<div class="cant cbody">' + campos + '</div>' : '') +
     '</div>';
   }).join('');
 
-  return '<h5>🔎 Categorización de esta paca</h5>'+
-    '<p>Qué prendas trae, cuántas y de qué calidad. Ejemplo: Blusas · Premium · 5.</p>'+
-    (filas || '<p class="vacio" style="padding:6px">Sin prendas categorizadas todavía.</p>')+
-    '<div class="cbtns">'+
-      '<button data-cadd="'+i+'">+ Agregar prenda</button>'+
-      '<button data-cnew="'+i+'">✚ Prenda nueva</button>'+
-    '</div>'+
-    '<div class="cres" id="cres'+i+'"></div>';
+  return '<h5>\u{1F50E} Categorización de esta paca</h5>' +
+    '<p>Cuántas prendas de cada tipo. Lo que se deje vacío cuenta como 0. No es obligatorio.</p>' +
+    grupos +
+    '<div class="cbtns"><button data-cnew="' + i + '">\u271A Prenda nueva</button></div>' +
+    '<div class="cres" id="cres' + i + '"></div>';
 }
 
 function pintarCateg(i){
@@ -281,27 +295,18 @@ function pintarCateg(i){
 }
 
 function enlazarCateg(cont){
-  Array.prototype.forEach.call(cont.querySelectorAll('[data-cf]'), function(el){
-    var i = Number(el.dataset.ci), j = Number(el.dataset.cj), f = el.dataset.cf;
-    var ev = (el.tagName === 'SELECT') ? 'onchange' : 'oninput';
-    el[ev] = function(){
-      SEL[i].categ[j][f] = (f === 'cant')
-        ? (el.value === '' ? '' : Number(el.value))
-        : el.value;
+  Array.prototype.forEach.call(cont.querySelectorAll('[data-pr]'), function(el){
+    var i = Number(el.dataset.ci), cal = el.dataset.cal, pr = el.dataset.pr;
+    el.oninput = function(){
+      catObj(SEL[i])[cal][pr] = el.value === '' ? '' : Number(el.value);
       sincronizar();
     };
   });
-  Array.prototype.forEach.call(cont.querySelectorAll('[data-cq]'), function(b){
+  Array.prototype.forEach.call(cont.querySelectorAll('[data-ctog]'), function(b){
     b.onclick = function(){
-      SEL[Number(b.dataset.cq)].categ.splice(Number(b.dataset.cqj), 1);
-      pintarCateg(Number(b.dataset.cq));
-    };
-  });
-  Array.prototype.forEach.call(cont.querySelectorAll('[data-cadd]'), function(b){
-    b.onclick = function(){
-      var i = Number(b.dataset.cadd);
-      SEL[i].categ.push({ prenda:'', calidad:'', cant:'' });
-      pintarCateg(i);
+      var k = b.dataset.ctog;
+      ABIERTO[k] = !ABIERTO[k];
+      pintarCateg(Number(k.split('|')[0]));
     };
   });
   Array.prototype.forEach.call(cont.querySelectorAll('[data-cnew]'), function(b){
@@ -316,17 +321,16 @@ function nuevaPrenda(i, boton){
   if(!nom) return;
   boton.disabled = true; boton.textContent = 'Guardando…';
   apiPrenda(nom, PERS.join(', '), function(r){
-    boton.disabled = false; boton.textContent = '✚ Prenda nueva';
+    boton.disabled = false; boton.textContent = '\u271A Prenda nueva';
     if(r && r.ok){
-      DATOS.prendas = r.prendas || DATOS.prendas;
-      SEL[i].categ.push({ prenda:r.prenda, calidad:'', cant:'' });
-      pintarCateg(i);
+      if(r.prendas && r.prendas.length) DATOS.prendas = r.prendas;
+      pintar();
       msg(r.mensaje, 'ok');
     } else {
       msg((r && r.mensaje) || 'No se pudo agregar la prenda.', 'err');
     }
   }, function(e){
-    boton.disabled = false; boton.textContent = '✚ Prenda nueva';
+    boton.disabled = false; boton.textContent = '\u271A Prenda nueva';
     msg('No se pudo agregar la prenda: ' + e.message, 'err');
   });
 }
@@ -335,26 +339,23 @@ function nuevaPrenda(i, boton){
 function cotejar(i){
   var p = SEL[i], el = document.getElementById('cres'+i);
   if(!el) return;
-  var usadas = p.categ.filter(function(c){ return c.prenda && c.calidad && Number(c.cant) > 0; });
-  if(!usadas.length){
+  var lineas = [], hayDif = false, total = 0;
+  DATOS.calidadesCateg.forEach(function(cal){
+    var suma = sumaCal(p, cal);
+    total += suma;
+    var contado = Number(p.cant[DATOS.mapaCateg[cal]] || 0);
+    if(suma === 0 && contado === 0) return;
+    var ok = (suma === contado);
+    if(!ok) hayDif = true;
+    lineas.push((ok ? '\u2714 ' : '\u26A0 ') + cal + ': ' + suma + ' categorizadas / ' + contado + ' contadas');
+  });
+  if(!total){
     el.className = 'cres na';
     el.textContent = 'Sin categorizar. Se puede guardar igual, pero esta paca no aportará detalle de prendas.';
     return;
   }
-  var lineas = [], hayDif = false, total = 0;
-  DATOS.calidadesCateg.forEach(function(cal){
-    var suma = 0;
-    usadas.forEach(function(c){ if(c.calidad === cal) suma += Number(c.cant); });
-    total += suma;
-    var id = DATOS.mapaCateg[cal];
-    var contado = Number(p.cant[id] || 0);
-    if(suma === 0 && contado === 0) return;
-    var ok = (suma === contado);
-    if(!ok) hayDif = true;
-    lineas.push((ok ? '✔ ' : '⚠ ') + cal + ': ' + suma + ' categorizadas / ' + contado + ' contadas');
-  });
   el.className = 'cres ' + (hayDif ? 'dif' : 'ok');
-  el.textContent = lineas.join('  ·  ') + (hayDif
+  el.textContent = lineas.join('  \u00b7  ') + (hayDif
     ? '  — revise los números; se puede guardar igual.'
     : '  — todo cuadra.');
 }
@@ -426,7 +427,7 @@ function sincronizar(){
     var t = totalPaca(p); total += t;
     var el = $('tot'+i);
     if(el) el.textContent = t ? t+' prendas en esta paca' : 'Falta contar las prendas';
-    p.categ.forEach(function(c){ if(c.prenda && c.calidad && Number(c.cant) > 0) categTotal += Number(c.cant); });
+    DATOS.calidadesCateg.forEach(function(cal){ categTotal += sumaCal(p, cal); });
     cotejar(i);
   });
 
@@ -491,8 +492,13 @@ $('guardar').onclick = function(){
     pacas: SEL.map(function(p){
       var o = { nombre:p.nom, etq:p.etq, tipo:p.tipo, origen:p.origen, que:p.que };
       DATOS.calidades.forEach(function(c){ o[c.id] = Number(p.cant[c.id]||0); });
-      o.categ = p.categ.filter(function(c){ return c.prenda || c.calidad || c.cant; })
-        .map(function(c){ return { prenda:c.prenda, calidad:c.calidad, cant:Number(c.cant||0) }; });
+      o.categ = [];
+      DATOS.calidadesCateg.forEach(function(cal){
+        DATOS.prendas.forEach(function(pr){
+          var v = Number((p.cat && p.cat[cal] && p.cat[cal][pr.nom]) || 0);
+          if(v > 0) o.categ.push({ prenda:pr.nom, calidad:cal, cant:v });
+        });
+      });
       return o;
     })
   };
