@@ -196,9 +196,10 @@ $('q').addEventListener('input', function(){
 });
 
 function agregar(p){
-  if(SEL.some(function(x){ return x.nom===p.nom; })){ msg('Esa paca ya está agregada.','err'); return; }
+  var rep = SEL.filter(function(x){ return x.nom===p.nom; }).length;
   SEL.push({ nom:p.nom, etq:p.etq, tipo:'', origen:'', que:'', cant:{} });
-  $('q').value=''; $('resultados').style.display='none'; msg('','ok');
+  $('q').value=''; $('resultados').style.display='none';
+  msg(rep ? '"' + p.nom + '" queda ' + (rep+1) + ' veces en esta tanda.' : '', 'ok');
   pintar();
 }
 
@@ -207,7 +208,13 @@ function quitar(i){ SEL.splice(i,1); pintar(); }
 function pintar(){
   var cont = $('pacas');
   if(!SEL.length){ cont.innerHTML='<p class="vacio">Agregue pacas en el paso 2.</p>'; sincronizar(); return; }
+  var reps = {}, vistos = {};
+  SEL.forEach(function(p){ reps[p.nom] = (reps[p.nom]||0) + 1; });
   cont.innerHTML = SEL.map(function(p,i){
+    vistos[p.nom] = (vistos[p.nom]||0) + 1;
+    var sufijo = reps[p.nom] > 1
+      ? ' <span style="color:#c0392b;font-weight:700">#' + vistos[p.nom] + '</span>'
+      : '';
     var tipos = DATOS.tipos.map(function(t){
       return '<option value="'+esc(t)+'"'+(p.tipo===t?' selected':'')+'>'+esc(t)+'</option>'; }).join('');
     var orig = DATOS.origenes.map(function(o){
@@ -219,7 +226,7 @@ function pintar(){
     }).join('');
     return '<div class="paca">'+
       '<button class="quitar" data-q="'+i+'">Quitar</button>'+
-      '<h4>'+esc(p.nom)+'</h4><div class="etq">'+esc(p.etq)+'</div>'+
+      '<h4>'+esc(p.nom)+sufijo+'</h4><div class="etq">'+esc(p.etq)+'</div>'+
       '<div class="fila">'+
         '<div><label>Adulto, niño o mixta</label><select data-i="'+i+'" data-f="tipo">'+
           '<option value="">Elija…</option>'+tipos+'</select></div>'+
