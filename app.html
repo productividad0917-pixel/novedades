@@ -86,6 +86,17 @@
       ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;white-space:pre}
   .copy .cp{background:var(--gr);color:#fff;border:none;border-radius:8px;padding:13px;
       font-size:16px;font-weight:bold;width:100%;margin-top:10px;cursor:pointer;font-family:inherit}
+  /* v2.3: pregunta "¿misma paca u otra?" */
+  .modal{position:fixed;inset:0;background:rgba(20,28,40,.55);display:flex;align-items:center;
+    justify-content:center;padding:16px;z-index:50}
+  .modal .caja{background:#fff;border-radius:12px;max-width:460px;width:100%;padding:16px;
+    max-height:90vh;overflow:auto;box-shadow:0 8px 30px rgba(0,0,0,.25)}
+  .modal h3{margin:0 0 6px;font-size:16px;color:#1A3962}
+  .modal p{margin:0 0 12px;font-size:14px;line-height:1.45}
+  .modal button{display:block;width:100%;text-align:left;margin:0 0 8px;padding:12px;border-radius:8px;
+    border:1px solid #c9d2e3;background:#f5f8ff;font-size:14px;cursor:pointer;color:#1a1b20}
+  .modal button.otra{background:#1A3962;color:#fff;border-color:#1A3962;text-align:center;font-weight:700}
+  .ctot{margin-top:8px;font-size:14px;font-weight:700;color:#1A3962}
 </style>
 </head>
 <body>
@@ -210,8 +221,8 @@ function iniciar(d){
   if(!d || !d.ok){ $('sub').textContent='Error'; msg((d && d.error) || (d && d.mensaje) || 'No se pudo cargar.','err'); return; }
   DATOS = d;
   if(!DATOS.prendas) DATOS.prendas = [];
-  if(!DATOS.calidadesCateg) DATOS.calidadesCateg = ['Premium','AAA','Eco'];
-  if(!DATOS.mapaCateg) DATOS.mapaCateg = {'Premium':'pre','AAA':'aaa','Eco':'eco'};
+  if(!DATOS.calidadesCateg) DATOS.calidadesCateg = ['Premium','Plus','AAA'];
+  if(!DATOS.mapaCateg) DATOS.mapaCateg = {'Premium':'pre','AAA':'aaa'};
   $('sub').textContent = d.hoy + ' · ' + d.pacas.length + ' pacas en el catálogo';
   prepararPaso2();
   d.personas.forEach(function(p){
@@ -227,7 +238,20 @@ function iniciar(d){
 /** Lista de pacas que corresponde a un origen: Media / Cuarto / Mini tienen la suya. */
 function catalogoDe(origen){
   var esp = DATOS.especiales || {};
-  return esp[origen] ? esp[origen] : DATOS.pacas;
+  if(esp[origen]) return esp[origen];
+  // v2.3: los SACOS solo aplican a pacas selladas: Paca aperturada muestra solo SACO,
+  // Caja y Costal no los muestran.
+  return DATOS.pacas.filter(function(p){ return permitido(origen, p.nom); });
+}
+var SOLO_SACO = ['Paca aperturada'], SIN_SACO = ['Caja','Costal'];
+function esSaco(nom){
+  return /(^|[^a-z])saco([^a-z]|$)/.test(String(nom).toLowerCase());
+}
+/** ¿Esta paca puede venir de este origen? (misma regla que valida el servidor) */
+function permitido(origen, nom){
+  if(SOLO_SACO.indexOf(origen) > -1) return esSaco(nom);
+  if(SIN_SACO.indexOf(origen) > -1) return !esSaco(nom);
+  return true;
 }
 function esEspecial(origen){ return !!(DATOS.especiales && DATOS.especiales[origen]); }
 
@@ -295,7 +319,7 @@ function quitar(i){ SEL.splice(i,1); pintar(); }
 
 /* ---------- Categorización ---------- */
 var ABIERTO = {};
-var ICO_CAL = { 'Premium':'\u{1F947}', 'AAA':'\u{1F948}', 'Eco':'\u{1F949}' };
+var ICO_CAL = { 'Premium':'\u{1F947}', 'Plus':'\u2795', 'AAA':'\u{1F948}' };
 
 function catObj(p){
   if(!p.cat) p.cat = {};
@@ -334,6 +358,7 @@ function htmlCateg(i){
     '<p>Cuántas prendas de cada tipo. Lo que se deje vacío cuenta como 0. No es obligatorio.</p>' +
     grupos +
     '<div class="cbtns"><button data-cnew="' + i + '">\u271A Prenda nueva</button></div>' +
+    '<div class="ctot" id="ctot' + i + '"></div>' +
     '<div class="cres" id="cres' + i + '"></div>';
 }
 
@@ -386,29 +411,30 @@ function nuevaPrenda(i, boton){
   });
 }
 
-/* Compara lo categorizado contra el conteo por calidad del paso 3. Avisa, no bloquea. */
+/* Compara lo categorizado contra el conteo del paso 3. Avisa, no bloquea.
+   v2.3: Plus no tiene par en el paso 3 (sus prendas se cuentan como Premium o AAA), así que
+   se compara el TOTAL categorizado contra Premium + AAA contadas, y se muestra el total. */
 function cotejar(i){
-  var p = SEL[i], el = document.getElementById('cres'+i);
+  var p = SEL[i], el = document.getElementById('cres'+i), et = document.getElementById('ctot'+i);
   if(!el) return;
-  var lineas = [], hayDif = false, total = 0;
+  var partes = [], total = 0, contado = 0;
   DATOS.calidadesCateg.forEach(function(cal){
     var suma = sumaCal(p, cal);
     total += suma;
-    var contado = Number(p.cant[DATOS.mapaCateg[cal]] || 0);
-    if(suma === 0 && contado === 0) return;
-    var ok = (suma === contado);
-    if(!ok) hayDif = true;
-    lineas.push((ok ? '\u2714 ' : '\u26A0 ') + cal + ': ' + suma + ' categorizadas / ' + contado + ' contadas');
+    if(suma) partes.push(cal + ' ' + suma);
+    var id = DATOS.mapaCateg[cal];
+    if(id) contado += Number(p.cant[id] || 0);
   });
+  if(et) et.textContent = total ? '\u{1F9EE} Total categorizado: ' + total + ' prendas (' + partes.join(' \u00b7 ') + ')' : '';
   if(!total){
     el.className = 'cres na';
     el.textContent = 'Sin categorizar. Se puede guardar igual, pero esta paca no aportará detalle de prendas.';
     return;
   }
-  el.className = 'cres ' + (hayDif ? 'dif' : 'ok');
-  el.textContent = lineas.join('  \u00b7  ') + (hayDif
-    ? '  — revise los números; se puede guardar igual.'
-    : '  — todo cuadra.');
+  var ok = (total === contado);
+  el.className = 'cres ' + (ok ? 'ok' : 'dif');
+  el.textContent = (ok ? '\u2714 ' : '\u26A0 ') + total + ' categorizadas / ' + contado +
+    ' contadas como Premium + AAA en el paso 3' + (ok ? '  — todo cuadra.' : '  — revise los números; se puede guardar igual.');
 }
 
 /* ---------- Datos de cada origen (v2.1) ---------- */
@@ -421,8 +447,7 @@ var CAMPOS_ORIGEN = {
   'Paca aperturada': [ {k:'apert', t:'Código de apertura o código liveseller', req:1,
             ph:'ej: 1211261430  ·  S-0311260848',
             ayuda:'Código de apertura: día, mes, año, hora y minuto (DDMMAAHHMM). Si la paca se abrió en partes, agregue -A o -B. También puede escribir el código liveseller.'} ],
-  'Paca sellada': [ {k:'sell', t:'N° de paca sellada del día', num:1, req:1,
-            ayuda:'1 para la primera paca sellada que se clasifica hoy, 2 para la segunda, y así. Si dos personas clasifican la misma paca, usen el mismo número.'} ],
+  'Paca sellada': [],
   'Ropa lavada': [],
   'Media Paca': [ {k:'live', t:'Código liveseller (solo si tiene)', ph:'ej: S-0311260848'} ],
   'Cuarto Paca': [ {k:'live', t:'Código liveseller (solo si tiene)', ph:'ej: S-0311260848'} ],
@@ -431,6 +456,7 @@ var CAMPOS_ORIGEN = {
             {k:'codOtro', t:'Código o número (opcional)'} ]
 };
 var AYUDA_ORIGEN = {
+  'Paca sellada': 'El código (S-fecha-número) se crea solo al guardar. Si la paca ya se registró hoy, la app le preguntará si es la misma.',
   'Ropa lavada': 'Ropa que se separó para lavar y ya volvió. No necesita referencia.',
   'Media Paca': 'El código interno (MEDIA-fecha-número) se crea solo al guardar.',
   'Cuarto Paca': 'El código interno (CUARTO-fecha-número) se crea solo al guardar.',
@@ -481,7 +507,8 @@ function pintar(){
       return '<option value="'+esc(t)+'"'+(p.tipo===t?' selected':'')+'>'+esc(t)+'</option>'; }).join('');
     // Una paca de Media / Cuarto / Mini se queda con su origen; las demás pueden cambiar entre
     // los orígenes normales (Caja, Costal, Lote...).
-    var orig = DATOS.origenes.filter(function(o){ return p.especial ? o===p.origen : !esEspecial(o); })
+    var orig = DATOS.origenes.filter(function(o){
+        return p.especial ? o===p.origen : (!esEspecial(o) && permitido(o, p.nom)); })
       .map(function(o){
       return '<option value="'+esc(o)+'"'+(p.origen===o?' selected':'')+'>'+esc(o)+'</option>'; }).join('');
     var cant = DATOS.calidades.map(function(c){
@@ -603,8 +630,37 @@ function mostrarCopy(texto){
   try { window.scrollTo({top:0,behavior:'smooth'}); } catch(e){ window.scrollTo(0,0); }
 }
 
-$('guardar').onclick = function(){
-  var b=this; b.disabled=true; b.textContent='Guardando…';
+$('guardar').onclick = function(){ guardarTodo(); };
+
+/* v2.3: el servidor pregunta, paca por paca, si es la misma que ya se registró hoy o es otra. */
+function preguntarMisma(lista, alTerminar){
+  var k = 0;
+  function siguiente(){
+    if(k >= lista.length){ cerrar(); alTerminar(); return; }
+    var q = lista[k], p = SEL[q.i];
+    var h = '<div class="caja"><h3>\u{1F914} ¿Es la misma paca?</h3>' +
+      '<p>Hoy ya se registró <b>' + esc(q.nombre) + '</b>' + (q.etq ? ' (' + esc(q.etq) + ')' : '') +
+      '. ¿Es la misma paca que siguen clasificando, o es otra paca con el mismo nombre?</p>';
+    q.opciones.forEach(function(o, j){
+      h += '<button data-m="' + j + '">\u21A9\uFE0F Es la misma: ' + esc(o.texto) + '</button>';
+    });
+    h += '<button class="otra" data-m="otra">\u2795 Es OTRA paca (cuenta aparte)</button></div>';
+    var m = $('modalMisma');
+    if(!m){ m = document.createElement('div'); m.id = 'modalMisma'; m.className = 'modal'; document.body.appendChild(m); }
+    m.innerHTML = h;
+    Array.prototype.forEach.call(m.querySelectorAll('[data-m]'), function(b){
+      b.onclick = function(){
+        p.continua = b.dataset.m === 'otra' ? 'OTRA' : q.opciones[Number(b.dataset.m)].clave;
+        k++; siguiente();
+      };
+    });
+  }
+  function cerrar(){ var m = $('modalMisma'); if(m) m.parentNode.removeChild(m); }
+  siguiente();
+}
+
+function guardarTodo(){
+  var b=$('guardar'); b.disabled=true; b.textContent='Guardando…';
   var datos = {
     personas: PERS,
     minClas: $('minClas').value,
@@ -613,7 +669,8 @@ $('guardar').onclick = function(){
     obsNegativa: $('obsN').value,
     registro: PERS.join(', '),
     pacas: SEL.map(function(p){
-      var o = { nombre:p.nom, etq:p.etq, tipo:p.tipo, origen:p.origen, que:p.que, campos:p.f||{} };
+      var o = { nombre:p.nom, etq:p.etq, tipo:p.tipo, origen:p.origen, que:p.que, campos:p.f||{},
+        continua:p.continua||'' };
       DATOS.calidades.forEach(function(c){ o[c.id] = Number(p.cant[c.id]||0); });
       o.categ = [];
       DATOS.calidadesCateg.forEach(function(cal){
@@ -627,6 +684,11 @@ $('guardar').onclick = function(){
   };
   apiGuardar(datos, function(r){
     b.disabled=false; b.textContent='Guardar';
+    if(r && !r.ok && r.preguntar && r.preguntar.length){
+      msg(r.mensaje,'ok');
+      preguntarMisma(r.preguntar, guardarTodo);
+      return;
+    }
     if(r && r.ok){
       msg(r.mensaje,'ok');
       mostrarCopy(r.copy || '');
