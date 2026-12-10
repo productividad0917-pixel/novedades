@@ -53,6 +53,10 @@
   .msg.ok{background:#e7f5ec;border:1px solid var(--gr);color:#14522d}
   .msg.err{background:#fdecea;border:1px solid var(--ro);color:#8a2419}
   .vacio{color:var(--gy);font-size:14px;text-align:center;padding:14px}
+  /* ---- Datos del origen (v2.1) ---- */
+  .orig{background:#f4f7fb;border:1px solid var(--bo);border-radius:8px;padding:4px 10px 10px;margin-top:10px}
+  .orig .ayuda{margin:8px 0 0}
+  .falta{font-size:13px;color:var(--ro);margin-top:6px;font-weight:600}
 
   /* ---- Categorización ---- */
   .cat{margin-top:12px;border-top:1px dashed var(--bo);padding-top:10px}
@@ -103,11 +107,16 @@
 
   <div class="card">
     <p class="paso"><span class="num">2</span> ¿Qué pacas trabajaron?</p>
-    <p class="ayuda">Busque por nombre o etiqueta y toque para agregarla. Puede agregar
-      todas las que hayan trabajado, aunque sean de etiquetas distintas.</p>
-    <div class="buscar">
-      <input id="q" placeholder="Buscar paca…  ej: miami adultos" autocomplete="off">
-      <div class="lista" id="resultados" style="display:none"></div>
+    <p class="ayuda">Como en el formulario: elija el origen de clasificación, después la etiqueta
+      y toque el nombre de la paca para agregarla. Repita con cada paca que hayan trabajado.</p>
+    <label>Origen de clasificación</label>
+    <select id="selOrigen"><option value="">Elija…</option></select>
+    <label>Etiqueta</label>
+    <select id="selEtq" disabled><option value="">Primero elija el origen</option></select>
+    <div class="buscar" id="cajaNombre" style="display:none">
+      <label>Nombre de la paca</label>
+      <input id="q" placeholder="Escriba para filtrar…  ej: adultos" autocomplete="off">
+      <div class="lista" id="resultados"></div>
     </div>
   </div>
 
@@ -124,7 +133,7 @@
       <div><label>Minutos clasificando</label><input id="minClas" type="number" min="1" inputmode="numeric"></div>
       <div><label>Minutos categorizando</label><input id="minCateg" type="number" min="0" inputmode="numeric"></div>
     </div>
-    <label>Observación positiva</label>
+    <label>Observación positiva (opcional)</label>
     <textarea id="obsP" rows="2" placeholder="Qué salió bien"></textarea>
     <label>Observación negativa (opcional)</label>
     <textarea id="obsN" rows="2" placeholder="Qué se puede mejorar"></textarea>
@@ -204,6 +213,7 @@ function iniciar(d){
   if(!DATOS.calidadesCateg) DATOS.calidadesCateg = ['Premium','AAA','Eco'];
   if(!DATOS.mapaCateg) DATOS.mapaCateg = {'Premium':'pre','AAA':'aaa','Eco':'eco'};
   $('sub').textContent = d.hoy + ' · ' + d.pacas.length + ' pacas en el catálogo';
+  prepararPaso2();
   d.personas.forEach(function(p){
     var c = document.createElement('div');
     c.className='chip'; c.textContent=p.texto; c.dataset.v=p.valor;
@@ -212,31 +222,72 @@ function iniciar(d){
   });
 }
 
-$('q').addEventListener('input', function(){
-  var q = this.value.trim().toLowerCase();
-  var caja = $('resultados');
-  if(!q || !DATOS){ caja.style.display='none'; return; }
-  var pal = q.split(/\s+/);
-  var hits = DATOS.pacas.filter(function(p){
-    var txt = (p.nom+' '+p.etq).toLowerCase();
-    return pal.every(function(w){ return txt.indexOf(w) > -1; });
-  }).slice(0,40);
-  caja.innerHTML = hits.length
-    ? hits.map(function(p,i){
-        return '<div class="item" data-i="'+i+'">'+esc(p.nom)+'<small>'+esc(p.etq)+'</small></div>';
-      }).join('')
-    : '<div class="vacio">Ninguna paca coincide</div>';
-  caja.style.display='block';
-  Array.prototype.forEach.call(caja.querySelectorAll('.item'), function(el){
-    el.onclick = function(){ agregar(hits[Number(el.dataset.i)]); };
-  });
-});
+/* ---------- Paso 2: origen de clasificación → etiqueta → nombre (v2.2) ---------- */
 
-function agregar(p){
+/** Lista de pacas que corresponde a un origen: Media / Cuarto / Mini tienen la suya. */
+function catalogoDe(origen){
+  var esp = DATOS.especiales || {};
+  return esp[origen] ? esp[origen] : DATOS.pacas;
+}
+function esEspecial(origen){ return !!(DATOS.especiales && DATOS.especiales[origen]); }
+
+function prepararPaso2(){
+  var so = $('selOrigen');
+  so.innerHTML = '<option value="">Elija…</option>' + DATOS.origenes.map(function(o){
+    return '<option value="'+esc(o)+'">'+esc(o)+'</option>'; }).join('');
+  so.onchange = llenarEtiquetas;
+  $('selEtq').onchange = function(){ $('q').value=''; listarNombres(); };
+  $('q').oninput = listarNombres;
+}
+
+function llenarEtiquetas(){
+  var o = $('selOrigen').value, se = $('selEtq');
+  $('q').value=''; $('cajaNombre').style.display='none';
+  if(!o){ se.disabled=true; se.innerHTML='<option value="">Primero elija el origen</option>'; return; }
+  var prim = DATOS.etqPrimero || [], vistas = {}, etqs = [];
+  catalogoDe(o).forEach(function(p){ if(!vistas[p.etq]){ vistas[p.etq]=1; etqs.push(p.etq); } });
+  etqs.sort(function(a,b){
+    var pa = prim.indexOf(a), pb = prim.indexOf(b);
+    pa = pa<0 ? (a==='Otra etiqueta'?999:500) : pa; pb = pb<0 ? (b==='Otra etiqueta'?999:500) : pb;
+    return pa!==pb ? pa-pb : a.localeCompare(b,'es');
+  });
+  if(!etqs.length){
+    se.disabled=true;
+    se.innerHTML='<option value="">No hay artículos de '+esc(o)+' en Zoho</option>';
+    return;
+  }
+  se.disabled=false;
+  se.innerHTML = '<option value="">Elija la etiqueta…</option>' + etqs.map(function(e){
+    var n = catalogoDe(o).filter(function(p){ return p.etq===e; }).length;
+    return '<option value="'+esc(e)+'">'+esc(e)+' ('+n+')</option>'; }).join('');
+  if(etqs.length===1){ se.value=etqs[0]; listarNombres(); }
+}
+
+function listarNombres(){
+  var o = $('selOrigen').value, e = $('selEtq').value, caja = $('resultados');
+  if(!o || !e){ $('cajaNombre').style.display='none'; return; }
+  $('cajaNombre').style.display='block';
+  var pal = $('q').value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  var hits = catalogoDe(o).filter(function(p){
+    if(p.etq!==e) return false;
+    var txt = p.nom.toLowerCase();
+    return pal.every(function(w){ return txt.indexOf(w) > -1; });
+  });
+  caja.innerHTML = hits.length
+    ? hits.map(function(p,i){ return '<div class="item" data-i="'+i+'">'+esc(p.nom)+'</div>'; }).join('')
+    : '<div class="vacio">Ningún nombre coincide</div>';
+  Array.prototype.forEach.call(caja.querySelectorAll('.item'), function(el){
+    el.onclick = function(){ agregar(hits[Number(el.dataset.i)], o); };
+  });
+}
+
+function agregar(p, origen){
   var rep = SEL.filter(function(x){ return x.nom===p.nom; }).length;
-  SEL.push({ nom:p.nom, etq:p.etq, tipo:'', origen:'', que:'', cant:{}, cat:{} });
-  $('q').value=''; $('resultados').style.display='none';
-  msg(rep ? '"' + p.nom + '" queda ' + (rep+1) + ' veces en este registro.' : '', 'ok');
+  SEL.push({ nom:p.nom, etq:p.etq, tipo:'', origen:origen||'', especial:esEspecial(origen), que:'',
+    cant:{}, cat:{}, f:{} });
+  $('q').value=''; listarNombres();
+  msg('Agregada: "' + p.nom + '"' + (rep ? ' (queda ' + (rep+1) + ' veces en este registro)' : '') +
+    '. Complete sus datos en el paso 3.', 'ok');
   pintar();
 }
 
@@ -360,6 +411,60 @@ function cotejar(i){
     : '  — todo cuadra.');
 }
 
+/* ---------- Datos de cada origen (v2.1) ---------- */
+// Lo mismo que pedía el formulario de Google. req = obligatorio, num = solo números.
+var CAMPOS_ORIGEN = {
+  'Caja': [ {k:'caja', t:'Número de caja', num:1, req:1},
+            {k:'cajaTot', t:'Total de cajas del lote (opcional)', num:1, ph:'ej: si es la caja 35 de 62, escriba 62'} ],
+  'Costal': [ {k:'costal', t:'Número de costal', num:1, req:1} ],
+  'Lote': [ {k:'lote', t:'Número o nombre del lote', req:1} ],
+  'Paca aperturada': [ {k:'apert', t:'Código de apertura o código liveseller', req:1,
+            ph:'ej: 1211261430  ·  S-0311260848',
+            ayuda:'Código de apertura: día, mes, año, hora y minuto (DDMMAAHHMM). Si la paca se abrió en partes, agregue -A o -B. También puede escribir el código liveseller.'} ],
+  'Paca sellada': [ {k:'sell', t:'N° de paca sellada del día', num:1, req:1,
+            ayuda:'1 para la primera paca sellada que se clasifica hoy, 2 para la segunda, y así. Si dos personas clasifican la misma paca, usen el mismo número.'} ],
+  'Ropa lavada': [],
+  'Media Paca': [ {k:'live', t:'Código liveseller (solo si tiene)', ph:'ej: S-0311260848'} ],
+  'Cuarto Paca': [ {k:'live', t:'Código liveseller (solo si tiene)', ph:'ej: S-0311260848'} ],
+  'Mini Paca': [ {k:'live', t:'Código liveseller (solo si tiene)', ph:'ej: S-0311260848'} ],
+  'Otro': [ {k:'cual', t:'¿Cuál es el origen?', req:1},
+            {k:'codOtro', t:'Código o número (opcional)'} ]
+};
+var AYUDA_ORIGEN = {
+  'Ropa lavada': 'Ropa que se separó para lavar y ya volvió. No necesita referencia.',
+  'Media Paca': 'El código interno (MEDIA-fecha-número) se crea solo al guardar.',
+  'Cuarto Paca': 'El código interno (CUARTO-fecha-número) se crea solo al guardar.',
+  'Mini Paca': 'El código interno (MINI-fecha-número) se crea solo al guardar.'
+};
+
+function htmlOrigen(i){
+  var p = SEL[i];
+  if(!p.origen) return '';
+  if(!p.f) p.f = {};
+  var campos = (CAMPOS_ORIGEN[p.origen] || []).concat([{k:'obsOrigen', t:'Observación (opcional)', area:1,
+    ph:'Algo que quiera dejar anotado de esta paca'}]);
+  var h = AYUDA_ORIGEN[p.origen] ? '<p class="ayuda">'+esc(AYUDA_ORIGEN[p.origen])+'</p>' : '';
+  campos.forEach(function(c){
+    var v = esc(p.f[c.k]||'');
+    h += '<label>'+esc(c.t)+'</label>';
+    if(c.ayuda) h += '<p class="ayuda" style="margin:0 0 6px">'+esc(c.ayuda)+'</p>';
+    if(c.area) h += '<textarea rows="2" data-i="'+i+'" data-o="'+c.k+'" placeholder="'+esc(c.ph||'')+'">'+v+'</textarea>';
+    else h += '<input data-i="'+i+'" data-o="'+c.k+'" value="'+v+'" placeholder="'+esc(c.ph||'')+'"'+
+      (c.num ? ' type="number" min="1" inputmode="numeric"' : ' autocomplete="off"')+'>';
+  });
+  return '<div class="orig">'+h+'</div>';
+}
+
+/** Qué le falta a la paca para poder guardar. Vacío = está completa. */
+function faltaOrigen(p){
+  if(!p.origen) return 'Falta elegir el origen';
+  var f = p.f || {};
+  var faltan = (CAMPOS_ORIGEN[p.origen] || []).filter(function(c){
+    return c.req && !String(f[c.k]==null?'':f[c.k]).trim();
+  }).map(function(c){ return c.t; });
+  return faltan.length ? 'Falta: '+faltan.join(', ') : '';
+}
+
 /* ---------- Pacas ---------- */
 
 function pintar(){
@@ -374,7 +479,10 @@ function pintar(){
       : '';
     var tipos = DATOS.tipos.map(function(t){
       return '<option value="'+esc(t)+'"'+(p.tipo===t?' selected':'')+'>'+esc(t)+'</option>'; }).join('');
-    var orig = DATOS.origenes.map(function(o){
+    // Una paca de Media / Cuarto / Mini se queda con su origen; las demás pueden cambiar entre
+    // los orígenes normales (Caja, Costal, Lote...).
+    var orig = DATOS.origenes.filter(function(o){ return p.especial ? o===p.origen : !esEspecial(o); })
+      .map(function(o){
       return '<option value="'+esc(o)+'"'+(p.origen===o?' selected':'')+'>'+esc(o)+'</option>'; }).join('');
     var cant = DATOS.calidades.map(function(c){
       return '<div><label>'+esc(c.titulo)+'</label>'+
@@ -387,9 +495,11 @@ function pintar(){
       '<div class="fila">'+
         '<div><label>Adulto, niño o mixta</label><select data-i="'+i+'" data-f="tipo">'+
           '<option value="">Elija…</option>'+tipos+'</select></div>'+
-        '<div><label>Origen</label><select data-i="'+i+'" data-f="origen">'+
+        '<div><label>Origen de clasificación</label><select data-i="'+i+'" data-f="origen">'+
           '<option value="">Elija…</option>'+orig+'</select></div>'+
       '</div>'+
+      htmlOrigen(i)+
+      '<div class="falta" id="falta'+i+'"></div>'+
       '<label>¿Qué prendas eran?</label>'+
       '<input data-i="'+i+'" data-f="que" value="'+esc(p.que)+'" placeholder="ej: blusas, jeans de mujer">'+
       '<div class="cant">'+cant+'</div>'+
@@ -402,7 +512,18 @@ function pintar(){
     b.onclick=function(){ quitar(Number(b.dataset.q)); };
   });
   Array.prototype.forEach.call(cont.querySelectorAll('[data-f]'), function(el){
-    el.onchange=function(){ SEL[Number(el.dataset.i)][el.dataset.f]=el.value; sincronizar(); };
+    el.onchange=function(){
+      SEL[Number(el.dataset.i)][el.dataset.f]=el.value;
+      if(el.dataset.f==='origen') pintar(); else sincronizar();
+    };
+  });
+  Array.prototype.forEach.call(cont.querySelectorAll('[data-o]'), function(el){
+    el.oninput=function(){
+      var p = SEL[Number(el.dataset.i)];
+      if(!p.f) p.f = {};
+      p.f[el.dataset.o] = el.value;
+      sincronizar();
+    };
   });
   Array.prototype.forEach.call(cont.querySelectorAll('[data-c]'), function(el){
     el.oninput=function(){
@@ -427,6 +548,8 @@ function sincronizar(){
     var t = totalPaca(p); total += t;
     var el = $('tot'+i);
     if(el) el.textContent = t ? t+' prendas en esta paca' : 'Falta contar las prendas';
+    var fa = $('falta'+i);
+    if(fa) fa.textContent = faltaOrigen(p);
     DATOS.calidadesCateg.forEach(function(cal){ categTotal += sumaCal(p, cal); });
     cotejar(i);
   });
@@ -442,7 +565,7 @@ function sincronizar(){
   $('resumen').textContent = partes.join(' · ');
 
   var listo = PERS.length>0 && SEL.length>0 && min>0 &&
-    SEL.every(function(p){ return p.tipo && totalPaca(p)>0; });
+    SEL.every(function(p){ return p.tipo && totalPaca(p)>0 && !faltaOrigen(p); });
   $('guardar').disabled = !listo;
 }
 
@@ -490,7 +613,7 @@ $('guardar').onclick = function(){
     obsNegativa: $('obsN').value,
     registro: PERS.join(', '),
     pacas: SEL.map(function(p){
-      var o = { nombre:p.nom, etq:p.etq, tipo:p.tipo, origen:p.origen, que:p.que };
+      var o = { nombre:p.nom, etq:p.etq, tipo:p.tipo, origen:p.origen, que:p.que, campos:p.f||{} };
       DATOS.calidades.forEach(function(c){ o[c.id] = Number(p.cant[c.id]||0); });
       o.categ = [];
       DATOS.calidadesCateg.forEach(function(cal){
