@@ -156,7 +156,8 @@
 
       <div id="bHoras">
         <label for="fHoras">Horas (número)</label>
-        <input type="text" id="fHoras" inputmode="decimal" placeholder="Ej: 0.75">
+        <input type="text" id="fHoras" inputmode="decimal" placeholder="Ej: 0.75" oninput="horasHM()">
+        <div id="fHorasHM" class="hint"></div>
         <div id="horasHint" class="hint"></div>
       </div>
 
@@ -323,6 +324,25 @@ function tab(t){
 function emp(){ var v = $('fEmpleado').value; for (var i = 0; i < CFG.empleados.length; i++) if (CFG.empleados[i].nombre === v) return CFG.empleados[i]; return null; }
 function dow(iso){ var p = iso.split('-'); return new Date(+p[0], +p[1]-1, +p[2]).getDay(); }
 function num(s){ return parseFloat(String(s).replace(',', '.')); }
+// Horas decimales -> "28 min" / "1 h 05 min" (solo para mostrar; los cálculos no cambian)
+function hm(h){
+  var x = num(h); if (isNaN(x)) return String(h == null ? '' : h);
+  var t = Math.round(Math.abs(x) * 60), s = x < 0 ? '−' : '';
+  if (t < 60) return s + t + ' min';
+  var m = t % 60;
+  return s + Math.floor(t / 60) + ' h' + (m ? ' ' + pad2(m) + ' min' : '');
+}
+function minHM(m){ m = +m; return m >= 60 ? hm(m / 60) : m + ' min'; }
+// Reescribe las cantidades del ESTADO del Registro en horas y minutos
+function estadoHM(e){
+  return String(e || '')
+    .replace(/(\d+(?:[.,]\d+)?) h\b/g, function(_, n){ return hm(n); })
+    .replace(/(ATRASO|SALIÓ) (\d+) min/g, function(_, w, n){ return w + ' ' + minHM(n); });
+}
+function horasHM(){
+  var v = $('fHoras').value, x = num(v);
+  $('fHorasHM').innerHTML = (v !== '' && !isNaN(x) && x !== 0) ? esc('= ' + hm(x)) : '';
+}
 function pad2(n){ n = String(n); return n.length < 2 ? '0' + n : n; }
 function contiene(arr, v){ return arr.indexOf(v) >= 0; }
 
@@ -373,9 +393,9 @@ function pintarPendientes(){
     var motivo = [p.motEnt, p.motSal].filter(Boolean).join(' · ');
     html += '<div class="card">' +
       '<div class="row between"><span class="emp">' + esc(p.empleado) + '</span><span class="chip">' + esc(p.tipoDia) + '</span></div>' +
-      '<div class="estado ' + cls + '">' + esc(p.estado) + '</div>' +
+      '<div class="estado ' + cls + '">' + esc(estadoHM(p.estado)) + '</div>' +
       '<div class="mut">Programado: ' + esc(p.entProg || '—') + '–' + esc(p.salProg || '—') +
-        ' · Marcó: ' + esc(p.entrada || '—') + '–' + esc(p.salida || '—') + ' · Trabajó: ' + esc(p.horas) + ' h</div>' +
+        ' · Marcó: ' + esc(p.entrada || '—') + '–' + esc(p.salida || '—') + ' · Trabajó: ' + esc(hm(p.horas)) + '</div>' +
       (motivo ? '<div class="mut" style="margin-top:4px">💬 Empleado: "' + esc(motivo) + '"<br><i>Contexto, no reemplaza la autorización.</i></div>' : '') +
       '<div class="acc">' + acciones(p, PEND.indexOf(p)) + '</div></div>';
   }
@@ -421,10 +441,11 @@ function resolver(i, k){
   if (h) $('fHasta').value = normHora(h);
   if (f !== '' && !isNaN(f)) $('fHoras').value = f;
   if (mot) $('fMotivo').value = mot;
+  horasHM();
   if (tipo === 'CAMBIO DE HORARIO') onDesde();
   var motE = [p.motEnt, p.motSal].filter(Boolean).join(' · ');
   $('ctxBox').innerHTML = '<b>' + esc(p.empleado) + '</b> · ' + esc(p.dia + ' ' + p.fechaTxt) +
-    '<div class="estado e-warn">' + esc(p.estado) + '</div>' +
+    '<div class="estado e-warn">' + esc(estadoHM(p.estado)) + '</div>' +
     '<div class="mut">Programado ' + esc(p.entProg || '—') + '–' + esc(p.salProg || '—') + ' · Marcó ' + esc(p.entrada || '—') + '–' + esc(p.salida || '—') + '</div>' +
     (motE ? '<div class="mut">💬 "' + esc(motE) + '"</div>' : '') +
     ((k === 'nomarco' || k === 'corrEnt' || k === 'corrSal') ? '<div class="msg warn">Ponga la hora REAL verificada (cámara, aviso). No use la hora programada si no la comprobó.</div>' : '');
@@ -464,6 +485,7 @@ function onTipo(){
   $('fHasta').readOnly = (t === 'CAMBIO DE HORARIO');
   $('fHoras').readOnly = (t === 'AUSENCIA DIA COMPLETO');
   if (t === 'AUSENCIA DIA COMPLETO') $('fHoras').value = 8;
+  horasHM();
   $('horasHint').innerHTML = t === 'AUSENCIA DIA COMPLETO' ? 'Siempre 8, incluso SIN SUELDO.' :
                              t === 'AUSENCIA PARCIAL' ? 'Llene las horas o la hora desde/hasta.' : '';
   turno = ''; setSeg('segTurno', '');
@@ -472,7 +494,7 @@ function onTipo(){
 
 function onEfecto(){
   var t = $('fTipo').value, ef = $('fEfecto').value, h = '';
-  if (t === 'TIEMPO ADICIONAL' && ef === 'SIN EFECTO'){ $('fHoras').value = 0; $('fHoras').readOnly = true; h = 'No autorizado: Horas = 0, cierra la alerta sin pagar.'; }
+  if (t === 'TIEMPO ADICIONAL' && ef === 'SIN EFECTO'){ $('fHoras').value = 0; $('fHoras').readOnly = true; horasHM(); h = 'No autorizado: Horas = 0, cierra la alerta sin pagar.'; }
   else if (t === 'TIEMPO ADICIONAL'){ $('fHoras').readOnly = false; }
   if (ef === 'REPOSICION') h = 'Paga a valor normal y descuenta del saldo. No se puede en sábado/domingo.';
   if (ef === 'A REPONER') h = 'No se paga y suma al saldo a reponer.';
