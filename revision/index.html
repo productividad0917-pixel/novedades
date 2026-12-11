@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#1a3a63">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Revisión">
+<title>Revisión de catálogo · Mister Pacas</title>
+<link rel="icon" href="data:,">
+<!--
+  REVISIÓN DE CATÁLOGO · MISTER PACAS · versión 1.1 · 11/12/2026
+
+  Para que Andrés y Alesia revisen juntos, por etiqueta, qué artículos siguen y cuáles se van,
+  con precio de venta, costo y código base. Cada cambio va al Apps Script, que lo guarda en la
+  hoja y en Zoho (cuando Carlos enciende la escritura en Zoho).
+
+  Igual que Novedades de horario: la página vive en GitHub Pages y le pide los datos al
+  Apps Script por internet, sin cookies de Google, así que abre en cualquier navegador y celular.
+  Esta página NO tiene datos: los trae del Apps Script después de escoger el nombre.
+  Sin clave (decisión de Carlos, 11/12/2026): el enlace solo se comparte con Andrés, Alesia y Carlos.
+
+  SI CAMBIA LA URL DEL APPS SCRIPT se cambia únicamente la constante API de abajo.
+  JavaScript clásico (sin funciones flecha ni plantillas) para que corra en celulares viejos.
+-->
+<style>
+  :root{--az:#1a3a63;--az2:#e8eef6;--bg:#f4f6f9;--pa:#fff;--tx:#1d2330;--mut:#6b7280;--bo:#e2e6ec;
+        --ok:#15803d;--ok2:#ecf8f0;--no:#b91c1c;--no2:#fdf0f0;--am:#b45309;--am2:#fff7e6}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;background:var(--bg);
+       color:var(--tx);font-size:16px;padding-bottom:calc(30px + env(safe-area-inset-bottom))}
+  header{position:-webkit-sticky;position:sticky;top:0;z-index:5;background:var(--az);color:#fff;
+         padding:12px 14px;padding-top:calc(12px + env(safe-area-inset-top))}
+  header .in{max-width:760px;margin:0 auto;display:-webkit-box;display:flex;align-items:center;justify-content:space-between}
+  header h1{margin:0;font-size:17px;font-weight:600}
+  header small{opacity:.85;font-size:13px}
+  header button{background:none;border:1px solid rgba(255,255,255,.5);color:#fff;border-radius:8px;padding:6px 10px;font-size:13px;font-family:inherit}
+  main{padding:12px;max-width:760px;margin:0 auto}
+  .card{background:var(--pa);border:1px solid var(--bo);border-radius:12px;padding:12px;margin-bottom:10px}
+  .row{display:-webkit-box;display:flex;align-items:center;flex-wrap:wrap}
+  .between{justify-content:space-between}
+  .mut{color:var(--mut);font-size:13px}
+  .hide{display:none!important}
+  .btn{display:inline-block;border:1px solid var(--az);background:#fff;color:var(--az);border-radius:8px;padding:9px 12px;
+       font-size:14px;font-family:inherit;cursor:pointer;margin:4px 6px 0 0}
+  .btn.pri{background:var(--az);color:#fff}
+  .btn.full{display:block;width:100%;padding:14px;font-size:16px;margin:10px 0 0}
+  .btn.si{border-color:var(--ok);color:var(--ok)} .btn.si.on{background:var(--ok);color:#fff}
+  .btn.no{border-color:var(--no);color:var(--no)} .btn.no.on{background:var(--no);color:#fff}
+  .btn:disabled{opacity:.5}
+  label{display:block;font-size:13px;color:var(--mut);margin:12px 0 4px}
+  input,select,textarea{width:100%;padding:11px;border:1px solid var(--bo);border-radius:8px;font-size:16px;background:#fff;
+       color:var(--tx);font-family:inherit;-webkit-appearance:none;appearance:none}
+  textarea{min-height:64px}
+  .seg{display:-webkit-box;display:flex;flex-wrap:wrap}
+  .seg button{-webkit-box-flex:1;flex:1 1 auto;padding:9px 8px;border:1px solid var(--bo);border-radius:8px;background:#fff;font-size:13px;
+       margin:0 6px 6px 0;color:var(--tx);font-family:inherit}
+  .seg button.on{background:var(--az);color:#fff;border-color:var(--az)}
+  .msg{padding:10px;border-radius:8px;margin:10px 0;font-size:14px}
+  .msg.err{background:var(--no2);color:var(--no)} .msg.ok{background:var(--ok2);color:var(--ok)} .msg.warn{background:var(--am2);color:var(--am)}
+  .loader{text-align:center;color:var(--mut);padding:30px}
+  .etq{display:block;width:100%;text-align:left;background:var(--pa);border:1px solid var(--bo);border-radius:12px;padding:12px;
+       margin-bottom:8px;font-family:inherit;color:var(--tx);font-size:16px;cursor:pointer}
+  .etq b{font-size:16px}
+  .barra{height:6px;background:var(--az2);border-radius:3px;margin-top:8px;overflow:hidden}
+  .barra i{display:block;height:6px;background:var(--ok)}
+  .tit{font-size:13px;font-weight:600;color:var(--mut);margin:16px 2px 8px;text-transform:uppercase}
+  .modelo h3{margin:0 0 2px;font-size:16px}
+  .fmt{border-top:1px solid var(--bo);padding-top:10px;margin-top:10px}
+  .chip{display:inline-block;font-size:12px;padding:2px 8px;border-radius:10px;background:var(--az2);color:var(--az);margin-right:6px;font-weight:600}
+  .chip.no{background:var(--no2);color:var(--no)} .chip.si{background:var(--ok2);color:var(--ok)} .chip.am{background:var(--am2);color:var(--am)}
+  .nums{display:-webkit-box;display:flex;margin:8px 0 2px}
+  .nums div{-webkit-box-flex:1;flex:1;font-size:12px;color:var(--mut)}
+  .nums b{display:block;font-size:15px;color:var(--tx)}
+  .cod{font-family:Menlo,Consolas,monospace;font-size:13px}
+  .modal{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.45);z-index:20;display:-webkit-box;display:flex;
+         -webkit-box-align:end;align-items:flex-end}
+  .sheet{background:#fff;width:100%;max-width:640px;margin:0 auto;border-radius:16px 16px 0 0;padding:16px;
+         padding-bottom:calc(16px + env(safe-area-inset-bottom));max-height:88vh;overflow:auto;-webkit-overflow-scrolling:touch}
+  .sheet h3{margin:0 0 6px}
+  table.prev{width:100%;border-collapse:collapse;font-size:14px}
+  table.prev td{padding:6px 4px;border-bottom:1px solid var(--bo);vertical-align:top;word-break:break-word}
+  .toast{position:fixed;left:12px;right:12px;bottom:calc(14px + env(safe-area-inset-bottom));max-width:560px;margin:0 auto;
+         background:#1d2330;color:#fff;border-radius:10px;padding:12px 14px;font-size:14px;z-index:30}
+</style>
+</head>
+<body>
+<header><div class="in">
+  <div><h1>Revisión de catálogo</h1><small id="hdrSub">Mister Pacas</small></div>
+  <button id="btnSalir" class="hide" onclick="salir()">Salir</button>
+</div></header>
+
+<main>
+  <!-- ========== ENTRAR ========== -->
+  <section id="secEntrar" class="hide">
+    <div class="card">
+      <label>¿Quién es?</label>
+      <div class="seg" id="segUsr"></div>
+      <label style="color:var(--tx)"><input type="checkbox" id="fRecordar" style="width:auto;-webkit-appearance:checkbox;appearance:checkbox" checked> Recordar en este celular</label>
+      <div id="entrarMsg"></div>
+      <button class="btn pri full" onclick="entrar()">Entrar</button>
+      <p class="mut">Cada cambio queda guardado con el nombre que escoja aquí.</p>
+    </div>
+  </section>
+
+  <!-- ========== INICIO: RESUMEN Y ETIQUETAS ========== -->
+  <section id="secApp" class="hide">
+    <div class="card">
+      <div class="row between">
+        <div><b id="resTxt">—</b><div class="mut" id="resSub"></div></div>
+        <button class="btn" onclick="actualizarZoho()" title="Traer de Zoho">↻ Zoho</button>
+      </div>
+      <div class="barra"><i id="resBar" style="width:0"></i></div>
+      <div id="modoMsg"></div>
+      <label for="fBuscar">Buscar en todas las etiquetas</label>
+      <input type="search" id="fBuscar" placeholder="Nombre o código, por ejemplo Baby o AMT-BAB" oninput="alBuscar()">
+      <label>Mostrar</label>
+      <div class="seg" id="segFiltro">
+        <button data-v="todos" class="on">Todos</button>
+        <button data-v="pend">Sin revisar</button>
+        <button data-v="si">Siguen</button>
+        <button data-v="no">No siguen</button>
+        <button data-v="sincod">Sin código</button>
+        <button data-v="zoho">Falta pasar a Zoho</button>
+      </div>
+    </div>
+    <div id="vista"><div class="loader">Cargando…</div></div>
+  </section>
+</main>
+
+<!-- Hoja de abajo: editar y confirmar -->
+<div id="modal" class="modal hide" onclick="if(event.target===this)cerrar()">
+  <div class="sheet" id="sheet"></div>
+</div>
+<div id="toast" class="toast hide"></div>
+
+<script>
+// ===================== CONEXIÓN CON EL APPS SCRIPT =====================
+// Único dato que hay que cambiar si se crea una implementación NUEVA.
+var API = 'https://script.google.com/macros/s/AKfycbzCHJtlEkUiWbjDuyjYlc5pR0Lo4eWLYHzWvaclDSxaub2GHWaGWEjgvNgzr9PAZTrefA/exec';
+var ESPERA_MS = 60000;
+var CADA_MS = 20000;        // cada cuánto se miran los cambios de la otra persona
+var USUARIOS = [['ANDRES', 'Andrés'], ['ALESIA', 'Alesia'], ['CARLOS', 'Carlos']];
+
+function leerLocal(k){ try { return window.localStorage.getItem(k) || ''; } catch(e){ return ''; } }
+function guardarLocal(k, v){ try { if (v) window.localStorage.setItem(k, v); else window.localStorage.removeItem(k); } catch(e){} }
+
+// Todo va por POST con texto plano (evita el "preflight" que Apps Script no responde),
+// igual que en Novedades de horario. Nunca se envían cookies de Google.
+function api(accion, cuerpo){
+  var b = { api: accion, usuario: YO };
+  for (var k in (cuerpo || {})) if (Object.prototype.hasOwnProperty.call(cuerpo, k)) b[k] = cuerpo[k];
+  return pedir(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(b) });
+}
+function pedir(url, o){
+  if (typeof fetch !== 'function') return pedirXHR(url, o);
+  var ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+  var t = ctrl ? setTimeout(function(){ ctrl.abort(); }, ESPERA_MS) : null;
+  if (ctrl) o.signal = ctrl.signal;
+  o.redirect = 'follow';
+  o.credentials = 'omit';
+  return fetch(url, o).then(function(r){ if (t) clearTimeout(t); return r.text(); }, function(e){
+    if (t) clearTimeout(t);
+    if (e && e.name === 'AbortError') throw new Error('El servidor tardó demasiado en responder. Intente de nuevo.');
+    throw new Error('No se pudo conectar con el servidor. Revise su conexión e intente de nuevo.');
+  }).then(interpretar);
+}
+function pedirXHR(url, o){
+  return new Promise(function(ok, ko){
+    var x = new XMLHttpRequest();
+    x.open(o.method || 'GET', url, true);
+    x.timeout = ESPERA_MS;
+    if (o.headers) for (var h in o.headers) x.setRequestHeader(h, o.headers[h]);
+    x.onload = function(){ try { ok(interpretar(x.responseText)); } catch(e){ ko(e); } };
+    x.onerror = function(){ ko(new Error('No se pudo conectar con el servidor.')); };
+    x.ontimeout = function(){ ko(new Error('El servidor tardó demasiado en responder.')); };
+    x.send(o.body || null);
+  });
+}
+function interpretar(txt){
+  var j;
+  try { j = JSON.parse(txt); }
+  catch (e) { throw new Error('El servidor respondió algo inesperado. Revise que el Apps Script esté implementado con acceso "Cualquier persona".'); }
+  if (!j.ok) throw new Error(j.error || 'Error en el servidor.');
+  return j.datos;
+}
+
+// ===================== ESTADO =====================
+var YO = '', NOMBRE = '', ADENTRO = false;
+var ITEMS = [], POR_ID = {}, VISTA_ETQ = {}, ZOHO_ON = false, TRAIDA = 0, VERSION = 0;
+var FILTRO = 'todos', ETQ_ABIERTA = '', BUSCAR = '', RELOJ = null, OCUPADO = false;
+var ORDEN_FMT = ['Paca completa', 'Saco', 'Media paca', 'Cuarto de paca', 'Mini paca', 'Garantía'];
+var SIN_ETQ = 'Sin etiqueta';
+
+function $(id){ return document.getElementById(id); }
+function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+function show(id, v){ var el = $(id); el.className = el.className.replace(/\s*\bhide\b/g, '') + (v ? '' : ' hide'); }
+function err(e){ toast('Error: ' + (e && e.message ? e.message : e), 6000); }
+function numero(v){ if (v === '' || v == null) return null; var n = Number(String(v).replace(',', '.')); return isNaN(n) ? null : n; }
+function dinero(v){
+  var n = numero(v); if (n === null) return '—';
+  var p = n.toFixed(2).split('.'), e = p[0].replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  return '$' + e + ',' + p[1];
+}
+function pad2(n){ n = String(n); return n.length < 2 ? '0' + n : n; }
+function fechaCorta(ms){ if (!ms) return ''; var d = new Date(Number(ms)); return pad2(d.getDate()) + '/' + pad2(d.getMonth() + 1) + ' ' + pad2(d.getHours()) + ':' + pad2(d.getMinutes()); }
+function vistaEtq(e){ return VISTA_ETQ[e] || e; }
+function norm(t){
+  t = String(t || '').toLowerCase();
+  try { t = t.normalize('NFD').replace(/[̀-ͯ]/g, ''); } catch(e){}
+  return t;
+}
+
+// Valores que se ven: lo decidido si hay, si no lo que tiene Zoho.
+function precioV(i){ return i.dprecio !== '' && i.dprecio != null ? i.dprecio : i.precio; }
+function costoV(i){ return i.dcosto !== '' && i.dcosto != null ? i.dcosto : i.costo; }
+function skuV(i){ return i.dsku || i.sku || ''; }
+function pendienteZoho(i){
+  if (i.sigue === 'NO' && i.estado === 'active') return true;
+  if (i.sigue === 'SI' && i.estado === 'inactive') return true;
+  if (i.dprecio !== '' && i.dprecio != null && numero(i.dprecio) !== numero(i.precio)) return true;
+  if (i.dcosto !== '' && i.dcosto != null && numero(i.dcosto) !== numero(i.costo)) return true;
+  if (i.dsku && i.dsku !== i.sku) return true;
+  return false;
+}
+function pasaFiltro(i){
+  if (FILTRO === 'pend') return !i.sigue;
+  if (FILTRO === 'si') return i.sigue === 'SI';
+  if (FILTRO === 'no') return i.sigue === 'NO';
+  if (FILTRO === 'sincod') return !skuV(i) && i.fmt !== 'Garantía';
+  if (FILTRO === 'zoho') return pendienteZoho(i);
+  return true;
+}
+
+// ===================== ENTRAR =====================
+function iniciar(){
+  var b = '';
+  for (var k = 0; k < USUARIOS.length; k++) b += '<button type="button" data-v="' + USUARIOS[k][0] + '">' + USUARIOS[k][1] + '</button>';
+  $('segUsr').innerHTML = b;
+  seg('segUsr', function(v){ YO = v; });
+  seg('segFiltro', function(v){ FILTRO = v; pintar(); });
+  YO = leerLocal('rc_usuario');
+  if (YO) { NOMBRE = nombreDe(YO); ADENTRO = true; cargar(true); }
+  else { setSeg('segUsr', YO); show('secEntrar', true); }
+  document.addEventListener('visibilitychange', function(){ if (!document.hidden && ITEMS.length) mirarCambios(); });
+}
+function nombreDe(u){ for (var k = 0; k < USUARIOS.length; k++) if (USUARIOS[k][0] === u) return USUARIOS[k][1]; return u; }
+function seg(id, cb){
+  var bs = $(id).getElementsByTagName('button');
+  for (var k = 0; k < bs.length; k++) bs[k].onclick = function(){ setSeg(id, this.getAttribute('data-v')); cb(this.getAttribute('data-v')); };
+}
+function setSeg(id, v){ var bs = $(id).getElementsByTagName('button'); for (var k = 0; k < bs.length; k++) bs[k].className = (bs[k].getAttribute('data-v') === v) ? 'on' : ''; }
+
+function entrar(){
+  if (!YO) { $('entrarMsg').innerHTML = '<div class="msg err">Elija quién es.</div>'; return; }
+  $('entrarMsg').innerHTML = '<div class="msg warn">Entrando…</div>';
+  api('entrar').then(function(d){
+    NOMBRE = d.nombre;
+    ADENTRO = true;
+    guardarLocal('rc_usuario', $('fRecordar').checked ? YO : '');
+    $('entrarMsg').innerHTML = '';
+    cargar(false);
+  }).catch(function(e){ $('entrarMsg').innerHTML = '<div class="msg err">' + esc(e.message) + '</div>'; });
+}
+function salir(){
+  guardarLocal('rc_usuario', ''); ADENTRO = false; ITEMS = [];
+  if (RELOJ) clearInterval(RELOJ);
+  show('secApp', false); show('btnSalir', false); show('secEntrar', true); setSeg('segUsr', YO);
+  $('hdrSub').innerHTML = 'Mister Pacas';
+}
+
+// ===================== DATOS =====================
+function cargar(desdeMemoria){
+  show('secEntrar', false); show('secApp', true);
+  $('vista').innerHTML = '<div class="loader">Cargando el catálogo…</div>';
+  api('datos').then(function(d){
+    recibirDatos(d);
+    show('btnSalir', true);
+    $('hdrSub').innerHTML = 'Mister Pacas · ' + esc(NOMBRE || nombreDe(YO));
+    if (RELOJ) clearInterval(RELOJ);
+    RELOJ = setInterval(function(){ if (!document.hidden) mirarCambios(); }, CADA_MS);
+  }).catch(function(e){
+    if (desdeMemoria && /elija/i.test(e.message)) { salir(); $('entrarMsg').innerHTML = '<div class="msg err">' + esc(e.message) + '</div>'; return; }
+    $('vista').innerHTML = '<div class="card"><div class="msg err">' + esc(e.message) + '</div><button class="btn" onclick="cargar()">Intentar de nuevo</button></div>';
+  });
+}
+function recibirDatos(d){
+  VISTA_ETQ = d.vista || {}; ZOHO_ON = !!d.zoho; TRAIDA = d.traida; VERSION = d.version || 0;
+  ITEMS = []; POR_ID = {};
+  for (var k = 0; k < d.items.length; k++) {
+    var r = d.items[k];
+    var i = { id: r[0], nombre: r[1], sku: String(r[2] || ''), estado: r[3], cat: r[4], precio: r[5], costo: r[6], stock: r[7],
+      etq: r[8] || SIN_ETQ, fmt: r[9], modelo: r[10], prop: r[11], sigue: r[12], dprecio: r[13], dcosto: r[14], dsku: r[15],
+      coment: r[16], por: r[17], en: r[18] };
+    ITEMS.push(i); POR_ID[i.id] = i;
+  }
+  pintar();
+}
+function mirarCambios(){
+  if (OCUPADO || !ADENTRO) return;
+  api('cambios', { desde: VERSION }).then(aplicarCambios).catch(function(){});
+}
+function aplicarCambios(d){
+  if (!d) return;
+  VERSION = Math.max(VERSION, d.version || 0);
+  var ajenos = [];
+  for (var id in (d.decisiones || {})) {
+    var x = d.decisiones[id], i = POR_ID[id];
+    if (!i) continue;
+    i.estado = x.estado; i.sku = String(x.sku || ''); i.precio = x.precio; i.costo = x.costo;
+    i.sigue = x.sigue; i.dprecio = x.dprecio; i.dcosto = x.dcosto; i.dsku = x.dsku; i.coment = x.comentario; i.por = x.por; i.en = x.en;
+  }
+  for (var k = 0; k < (d.cambios || []).length; k++) {
+    var c = d.cambios[k];
+    if (c.quien !== NOMBRE && c.quien !== 'Sistema') ajenos.push(c.quien + ': ' + c.que + ' de ' + c.nombre + ' → ' + (c.despues === 'NO' ? 'No sigue' : c.despues === 'SI' ? 'Sigue' : c.despues));
+  }
+  if (ajenos.length) toast(ajenos.length === 1 ? ajenos[0] : ajenos.length + ' cambios nuevos de ' + ajenos[0].split(':')[0] + '. Ya se ven aquí.', 5000);
+  if ($('modal').className.indexOf('hide') > -1) pintar();
+}
+function actualizarZoho(){
+  toast('Trayendo los artículos de Zoho…', 20000);
+  OCUPADO = true;
+  api('actualizar').then(function(d){ OCUPADO = false; recibirDatos(d); toast('Listo: datos de Zoho al día.'); })
+    .catch(function(e){ OCUPADO = false; err(e); });
+}
+
+// ===================== PINTAR =====================
+function pintar(){
+  pintarResumen();
+  BUSCAR = norm($('fBuscar').value.trim());
+  if (BUSCAR) return pintarBusqueda();
+  if (ETQ_ABIERTA) return pintarEtiqueta(ETQ_ABIERTA);
+  pintarEtiquetas();
+}
+function pintarResumen(){
+  var act = 0, rev = 0, no = 0, pend = 0;
+  for (var k = 0; k < ITEMS.length; k++) {
+    var i = ITEMS[k];
+    if (i.fmt === 'Garantía') continue;
+    act++; if (i.sigue) rev++; if (i.sigue === 'NO') no++; if (pendienteZoho(i)) pend++;
+  }
+  $('resTxt').innerHTML = 'Revisados ' + rev + ' de ' + act;
+  $('resSub').innerHTML = no + ' no siguen' + (TRAIDA ? ' · datos de Zoho del ' + fechaCorta(TRAIDA) : '');
+  $('resBar').style.width = (act ? Math.round(rev * 100 / act) : 0) + '%';
+  $('modoMsg').innerHTML = ZOHO_ON
+    ? (pend ? '<div class="msg warn">' + pend + ' cambios no pudieron pasar a Zoho. Carlos los revisa.</div>' : '<div class="msg ok">Conectado: cada cambio se guarda en Zoho al momento.</div>')
+    : '<div class="msg warn">Modo revisión: los cambios quedan guardados y pasan a Zoho cuando Carlos encienda la conexión' + (pend ? ' (' + pend + ' esperando)' : '') + '.</div>';
+}
+function agrupar(lista){
+  var g = {};
+  for (var k = 0; k < lista.length; k++) {
+    var i = lista[k];
+    (g[i.etq] = g[i.etq] || []).push(i);
+  }
+  return g;
+}
+function ordenEtiquetas(g){
+  return Object.keys(g).sort(function(a, b){
+    if (a === SIN_ETQ) return 1; if (b === SIN_ETQ) return -1;
+    return norm(vistaEtq(a)) < norm(vistaEtq(b)) ? -1 : 1;
+  });
+}
+function pintarEtiquetas(){
+  var g = agrupar(ITEMS), et = ordenEtiquetas(g), h = '';
+  for (var k = 0; k < et.length; k++) {
+    var l = g[et[k]], tot = 0, rev = 0, no = 0, vis = 0;
+    for (var j = 0; j < l.length; j++) {
+      if (l[j].fmt === 'Garantía') continue;
+      tot++; if (l[j].sigue) rev++; if (l[j].sigue === 'NO') no++; if (pasaFiltro(l[j])) vis++;
+    }
+    if (FILTRO !== 'todos' && !vis) continue;
+    if (et[k] === SIN_ETQ) h += '<div class="tit">Aparte: sin etiqueta</div>';
+    h += '<button class="etq" data-e="' + esc(et[k]) + '" onclick="abrirEtq(this.getAttribute(\'data-e\'))"><div class="row between"><b>' + esc(vistaEtq(et[k])) + '</b>' +
+      '<span class="mut">' + rev + ' de ' + tot + ' revisados</span></div>' +
+      '<div class="mut">' + (et[k] === SIN_ETQ ? 'Mini paca, cuarto de paca y genéricos por calidad · ' : '') +
+      tot + ' artículos' + (no ? ' · ' + no + ' no siguen' : '') + (FILTRO !== 'todos' ? ' · ' + vis + ' en este filtro' : '') + '</div>' +
+      '<div class="barra"><i style="width:' + (tot ? Math.round(rev * 100 / tot) : 0) + '%"></i></div></button>';
+  }
+  $('vista').innerHTML = h || '<div class="card mut">Nada en este filtro.</div>';
+}
+function abrirEtq(e){ ETQ_ABIERTA = e; pintar(); try { window.scrollTo(0, 0); } catch(x){} }
+function volver(){ ETQ_ABIERTA = ''; pintar(); }
+
+// Une paca, saco y media paca del mismo nombre en una tarjeta ("modelo").
+function modelos(lista){
+  var m = {}, orden = [];
+  for (var k = 0; k < lista.length; k++) {
+    var i = lista[k], c = i.etq + '|' + i.modelo;
+    if (!m[c]) { m[c] = []; orden.push(c); }
+    m[c].push(i);
+  }
+  orden.sort(function(a, b){ return norm(tituloModelo(m[a])) < norm(tituloModelo(m[b])) ? -1 : 1; });
+  return orden.map(function(c){
+    m[c].sort(function(a, b){ return ORDEN_FMT.indexOf(a.fmt) - ORDEN_FMT.indexOf(b.fmt); });
+    return m[c];
+  });
+}
+function tituloModelo(arr){
+  for (var k = 0; k < arr.length; k++) if (arr[k].fmt === 'Paca completa') return arr[k].nombre;
+  return arr[0].nombre.replace(/^\s*(saco|media\s*paca|media)\s+/i, '');
+}
+function pintarEtiqueta(e){
+  var l = [];
+  for (var k = 0; k < ITEMS.length; k++) if (ITEMS[k].etq === e && pasaFiltro(ITEMS[k])) l.push(ITEMS[k]);
+  var h = '<button class="btn" onclick="volver()">← Todas las etiquetas</button><div class="tit">' + esc(vistaEtq(e)) + ' · ' + l.length + ' artículos</div>';
+  if (e === SIN_ETQ) h += '<div class="msg warn">En Zoho, la mini paca y el cuarto de paca existen por calidad (Premium, AAA, ECO), no por etiqueta.</div>';
+  h += pintarModelos(l);
+  $('vista').innerHTML = h;
+}
+function pintarBusqueda(){
+  var l = [];
+  for (var k = 0; k < ITEMS.length; k++) {
+    var i = ITEMS[k];
+    if (!pasaFiltro(i)) continue;
+    if (norm(i.nombre).indexOf(BUSCAR) > -1 || norm(skuV(i)).indexOf(BUSCAR) > -1 || norm(vistaEtq(i.etq)).indexOf(BUSCAR) > -1) l.push(i);
+  }
+  var h = '<div class="tit">' + l.length + ' encontrados</div>';
+  if (l.length > 150) { h += '<div class="msg warn">Son muchos: se muestran los primeros 150. Escriba un poco más.</div>'; l = l.slice(0, 150); }
+  var g = agrupar(l), et = ordenEtiquetas(g);
+  for (var j = 0; j < et.length; j++) h += '<div class="tit">' + esc(vistaEtq(et[j])) + '</div>' + pintarModelos(g[et[j]]);
+  $('vista').innerHTML = h;
+}
+function alBuscar(){ clearTimeout(alBuscar.t); alBuscar.t = setTimeout(pintar, 250); }
+
+function pintarModelos(l){
+  var ms = modelos(l), h = '';
+  for (var k = 0; k < ms.length; k++) {
+    var arr = ms[k], ids = [];
+    for (var j = 0; j < arr.length; j++) ids.push(arr[j].id);
+    h += '<div class="card modelo"><h3>' + esc(tituloModelo(arr)) + '</h3>';
+    if (arr.length > 1) h += '<div class="mut">Todo este nombre (' + arr.length + ' formatos): ' +
+      '<button class="btn si" onclick="decidirVarios(\'' + ids.join(',') + '\',\'SI\')">✓ Sigue</button>' +
+      '<button class="btn no" onclick="decidirVarios(\'' + ids.join(',') + '\',\'NO\')">✕ No sigue</button></div>';
+    for (var x = 0; x < arr.length; x++) h += pintarFila(arr[x]);
+    h += '</div>';
+  }
+  return h || '<div class="card mut">Nada en este filtro.</div>';
+}
+function pintarFila(i){
+  var p = numero(precioV(i)), c = numero(costoV(i)), marg = (p !== null && c !== null) ? p - c : null;
+  var estado = '';
+  if (i.sigue === 'SI') estado += '<span class="chip si">Sigue</span>';
+  if (i.sigue === 'NO') estado += '<span class="chip no">No sigue</span>';
+  if (!i.sigue) estado += '<span class="chip am">Sin revisar</span>';
+  if (i.estado === 'inactive') estado += '<span class="chip no">Inactivo en Zoho</span>';
+  if (pendienteZoho(i)) estado += '<span class="chip am">Falta pasar a Zoho</span>';
+  var cod = skuV(i)
+    ? '<span class="cod">' + esc(skuV(i)) + '</span>'
+    : (i.fmt === 'Garantía' ? '—' : '<span class="mut">Sin código · propuesto <span class="cod">' + esc(i.prop) + '</span></span>');
+  return '<div class="fmt"><div class="row between"><span><span class="chip">' + esc(i.fmt) + '</span></span><span>' + estado + '</span></div>' +
+    '<div class="mut" style="margin-top:4px">' + esc(i.nombre) + '</div>' +
+    '<div class="nums"><div>Precio<b>' + dinero(p) + '</b></div><div>Costo<b>' + dinero(c) + '</b></div>' +
+    '<div>Margen<b>' + (marg === null ? '—' : dinero(marg)) + '</b></div><div>Stock<b>' + esc(i.stock === '' ? '—' : i.stock) + '</b></div></div>' +
+    '<div class="mut">Código: ' + cod + '</div>' +
+    (i.coment ? '<div class="mut">💬 ' + esc(i.coment) + '</div>' : '') +
+    (i.por ? '<div class="mut">Último cambio: ' + esc(i.por) + ' ' + fechaCorta(i.en) + '</div>' : '') +
+    '<div><button class="btn si' + (i.sigue === 'SI' ? ' on' : '') + '" onclick="decidir(\'' + i.id + '\',\'SI\')">✓ Sigue</button>' +
+    '<button class="btn no' + (i.sigue === 'NO' ? ' on' : '') + '" onclick="decidir(\'' + i.id + '\',\'NO\')">✕ No sigue</button>' +
+    '<button class="btn" onclick="editar(\'' + i.id + '\')">Editar precio, costo o código</button></div></div>';
+}
+
+// ===================== CAMBIOS =====================
+function decidir(id, v){ decidirVarios(id, v); }
+function decidirVarios(idsTxt, v){
+  var ids = idsTxt.split(','), cambios = [], avisos = [];
+  for (var k = 0; k < ids.length; k++) {
+    var i = POR_ID[ids[k]];
+    if (!i || i.sigue === v) continue;
+    cambios.push({ item_id: i.id, campo: 'sigue', valor: v, antes: i.sigue || '' });
+    if (v === 'NO' && numero(i.stock) > 0) avisos.push(i.nombre + ' tiene ' + i.stock + ' en stock.');
+  }
+  if (!cambios.length) { toast('Ya estaba así.'); return; }
+  var tocaZoho = false;
+  for (var j = 0; j < cambios.length; j++) {
+    var it = POR_ID[cambios[j].item_id];
+    if ((v === 'NO' && it.estado === 'active') || (v === 'SI' && it.estado === 'inactive')) tocaZoho = true;
+  }
+  if (!tocaZoho) return enviar(cambios);   // "Sigue" en algo activo: no cambia nada en Zoho, no se pregunta
+  confirmar(cambios, avisos);
+}
+function editar(id){
+  var i = POR_ID[id];
+  var h = '<h3>' + esc(i.nombre) + '</h3><div class="mut">' + esc(i.fmt) + ' · ' + esc(vistaEtq(i.etq)) + ' · stock ' + esc(i.stock) + '</div>' +
+    '<label for="ePrecio">Precio de venta (en Zoho: ' + dinero(i.precio) + ')</label><input id="ePrecio" inputmode="decimal" value="' + esc(precioV(i)) + '">' +
+    '<label for="eCosto">Costo (en Zoho: ' + dinero(i.costo) + ')</label><input id="eCosto" inputmode="decimal" value="' + esc(costoV(i)) + '">' +
+    '<label for="eSku">Código base del artículo (SKU)</label><input id="eSku" autocapitalize="characters" value="' + esc(skuV(i) || i.prop || '') + '">' +
+    '<div class="mut">' + (skuV(i) ? '' : 'Propuesto por la app. ') + 'Cada paca física llevará este código + fecha + número, por ejemplo <span class="cod">' +
+      esc((skuV(i) || i.prop || 'AMT-BAB') + '-' + hoyCodigo() + '-01') + '</span>.</div>' +
+    '<label for="eCom">Comentario (no va a Zoho)</label><textarea id="eCom">' + esc(i.coment) + '</textarea>' +
+    '<div id="eMsg"></div>' +
+    '<div class="row" style="margin-top:8px"><button class="btn" style="flex:1" onclick="cerrar()">Volver</button>' +
+    '<button class="btn pri" style="flex:1" onclick="revisarEdicion(\'' + i.id + '\')">Revisar y guardar</button></div>' +
+    '<div class="tit">Historial</div><div id="eHist" class="mut">Cargando…</div>';
+  abrirHoja(h);
+  api('historial', { item_id: id }).then(function(l){
+    var t = '';
+    for (var k = l.length - 1; k >= 0; k--) t += '<div>' + fechaCorta(l[k].fecha) + ' · ' + esc(l[k].quien) + ' · ' + esc(l[k].que) + ': ' +
+      esc(l[k].antes) + ' → ' + esc(l[k].despues) + (l[k].zoho && l[k].zoho !== 'No aplica' ? ' · Zoho: ' + esc(l[k].zoho) : '') + '</div>';
+    if ($('eHist')) $('eHist').innerHTML = t || 'Sin cambios todavía.';
+  }).catch(function(){ if ($('eHist')) $('eHist').innerHTML = 'No se pudo cargar.'; });
+}
+function hoyCodigo(){ var d = new Date(); return pad2(d.getDate()) + pad2(d.getMonth() + 1) + String(d.getFullYear()).slice(2); }
+function revisarEdicion(id){
+  var i = POR_ID[id], cambios = [];
+  var p = $('ePrecio').value.trim(), c = $('eCosto').value.trim(), s = $('eSku').value.trim().toUpperCase().replace(/\s+/g, '-'), m = $('eCom').value.trim();
+  if (p !== '' && numero(p) === null) { $('eMsg').innerHTML = '<div class="msg err">El precio no es un número.</div>'; return; }
+  if (c !== '' && numero(c) === null) { $('eMsg').innerHTML = '<div class="msg err">El costo no es un número.</div>'; return; }
+  if (s && !/^[A-Z0-9]+(-[A-Z0-9]+)*$/.test(s)) { $('eMsg').innerHTML = '<div class="msg err">El código solo lleva letras, números y guiones. Ej: AMT-BAB</div>'; return; }
+  if (p !== '' && numero(p) !== numero(precioV(i))) cambios.push({ item_id: id, campo: 'precio', valor: numero(p), antes: precioV(i) });
+  if (c !== '' && numero(c) !== numero(costoV(i))) cambios.push({ item_id: id, campo: 'costo', valor: numero(c), antes: costoV(i) });
+  if (s && s !== skuV(i)) cambios.push({ item_id: id, campo: 'sku', valor: s, antes: skuV(i) });
+  if (m !== (i.coment || '')) cambios.push({ item_id: id, campo: 'comentario', valor: m, antes: i.coment || '' });
+  if (!cambios.length) { $('eMsg').innerHTML = '<div class="msg warn">No cambió nada.</div>'; return; }
+  confirmar(cambios, []);
+}
+var NOMBRE_CAMPO = { sigue: '¿Sigue?', precio: 'Precio de venta', costo: 'Costo', sku: 'Código base', comentario: 'Comentario' };
+function textoValor(campo, v){
+  if (campo === 'sigue') return v === 'SI' ? 'Sigue' : v === 'NO' ? 'No sigue' : 'Sin revisar';
+  if (campo === 'precio' || campo === 'costo') return dinero(v);
+  return v === '' || v == null ? '(vacío)' : v;
+}
+function confirmar(cambios, avisos){
+  var t = '', zoho = false;
+  for (var k = 0; k < cambios.length; k++) {
+    var c = cambios[k], i = POR_ID[c.item_id];
+    if (c.campo !== 'comentario') zoho = true;
+    t += '<tr><td>' + esc(i.nombre) + '<div class="mut">' + NOMBRE_CAMPO[c.campo] + '</div></td><td>' + esc(textoValor(c.campo, c.antes)) +
+      ' → <b>' + esc(textoValor(c.campo, c.valor)) + '</b></td></tr>';
+  }
+  var h = '<h3>Confirmar ' + (cambios.length === 1 ? 'el cambio' : 'los ' + cambios.length + ' cambios') + '</h3><table class="prev">' + t + '</table>';
+  for (var j = 0; j < avisos.length; j++) h += '<div class="msg warn">' + esc(avisos[j]) + '</div>';
+  if (zoho) h += ZOHO_ON ? '<div class="msg warn">Se guarda en Zoho al momento. Si dice "No sigue", el artículo queda inactivo en Zoho y deja de salir para vender.</div>'
+                        : '<div class="msg ok">Queda guardado aquí. Pasa a Zoho cuando Carlos encienda la conexión.</div>';
+  h += '<div id="cMsg"></div><div class="row" style="margin-top:12px"><button class="btn" style="flex:1" onclick="cerrar()">Volver</button>' +
+    '<button class="btn pri" style="flex:1" id="cOk">Confirmar</button></div>';
+  abrirHoja(h);
+  $('cOk').onclick = function(){ this.disabled = true; enviar(cambios); };
+}
+function enviar(cambios){
+  OCUPADO = true;
+  toast('Guardando…', 20000);
+  api('cambiar', { cambios: cambios }).then(function(d){
+    OCUPADO = false;
+    var malos = [];
+    for (var k = 0; k < (d.resultados || []).length; k++) if (!d.resultados[k].ok) malos.push(d.resultados[k].error);
+    cerrar();
+    aplicarCambios({ version: d.version, decisiones: d.decisiones, cambios: [] });
+    pintar();
+    if (malos.length) toast(malos.join(' · '), 8000);
+    else toast(cambios.length === 1 ? 'Guardado.' : cambios.length + ' cambios guardados.');
+    if (malos.length) mirarCambios();
+  }).catch(function(e){
+    OCUPADO = false;
+    if ($('cMsg')) { $('cMsg').innerHTML = '<div class="msg err">' + esc(e.message) + '</div>'; if ($('cOk')) $('cOk').disabled = false; }
+    else err(e);
+  });
+}
+
+// ===================== HOJA DE ABAJO Y AVISOS =====================
+function abrirHoja(h){ $('sheet').innerHTML = h; show('modal', true); }
+function cerrar(){ show('modal', false); $('sheet').innerHTML = ''; pintar(); }
+function toast(t, ms){
+  var el = $('toast'); el.innerHTML = esc(t); show('toast', true);
+  clearTimeout(toast.t); toast.t = setTimeout(function(){ show('toast', false); }, ms || 2500);
+}
+
+iniciar();
+</script>
+</body>
+</html>
