@@ -131,21 +131,24 @@
 // ===================== CONEXIÓN CON EL APPS SCRIPT =====================
 // Único dato que hay que cambiar: la dirección /exec de la implementación del Apps Script.
 var API = 'https://script.google.com/macros/s/AKfycbxSKBWDg3cXW_06spLbRib4qkcgWfUjzLEdqeeeCOmYmsDmZA6Uy-u32Li6ykr5IALV/exec';
-var VERSION_APP = '1.0';
+var VERSION_APP = '1.1';
 var ESPERA_MS = 60000;
+var ESPERA_ENVIO_MS = 120000;   // un informe largo tarda más en guardarse
 
 // Los tres botones (el orden en que salen). Los nombres de las preguntas vienen de cada Google Form.
+// Un botón con "enlace" abre otra app (Horarios usa la app que ya existe, con su propio servidor).
 var FORMULARIOS = [
   { clave: 'lavanderia',  icono: '🧺', nombre: 'Lavandería',             ayuda: 'Sacos que salen a lavar o vuelven lavados' },
   { clave: 'supervision', icono: '📋', nombre: 'Informe de supervisión', ayuda: 'El informe del día' },
-  { clave: 'horarios',    icono: '⏰', nombre: 'Horarios',               ayuda: 'Marcar entrada o salida' }
+  { clave: 'horarios',    icono: '⏰', nombre: 'Horarios',               ayuda: 'Novedades de horario',
+    enlace: 'https://productividad0917-pixel.github.io/novedades/horarios/' }
 ];
 // Respuesta que viene puesta (se puede cambiar). Solo se usa si esa opción existe en el formulario.
-var PREDETERMINADOS = { horarios: { 'NOMBRE': 'LUIS' } };
+var PREDETERMINADOS = {};
 // Preguntas cuya última respuesta se recuerda en este teléfono.
-var RECORDAR = { horarios: ['NOMBRE'] };
-// En Horarios la "Marca temporal" es la hora en que llega el envío, no la hora en que se tocó el botón.
-var AVISO_HORA = { horarios: true };
+var RECORDAR = {};
+// Formularios donde la hora que queda es la del envío (se avisa a Luis).
+var AVISO_HORA = {};
 
 var PRUEBA = /[?&]prueba=1/.test(location.search);
 
@@ -155,17 +158,18 @@ function leerJSON(k){ var t = leerLocal(k); if (!t) return null; try { return JS
 function guardarJSON(k, o){ guardarLocal(k, o ? JSON.stringify(o) : ''); }
 
 // Todo va por POST con texto plano (evita el "preflight" que Apps Script no responde). Nunca se envían cookies.
-function api(accion, cuerpo){
+function api(accion, cuerpo, espera){
   var b = { api: accion, version_app: VERSION_APP };
   for (var k in (cuerpo || {})) if (Object.prototype.hasOwnProperty.call(cuerpo, k)) b[k] = cuerpo[k];
   if (API.indexOf('/exec') < 0 || API.indexOf('PEGAR') === 0) return Promise.reject(new Error('Falta poner la dirección del Apps Script en la página (var API).'));
-  return pedir(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(b) });
+  return pedir(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(b), espera: espera || ESPERA_MS });
 }
 function pedir(url, o){
   if (typeof fetch !== 'function') return pedirXHR(url, o);
   var ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
-  var t = ctrl ? setTimeout(function(){ ctrl.abort(); }, ESPERA_MS) : null;
+  var t = ctrl ? setTimeout(function(){ ctrl.abort(); }, o.espera || ESPERA_MS) : null;
   if (ctrl) o.signal = ctrl.signal;
+  delete o.espera;
   o.redirect = 'follow';
   o.credentials = 'omit';
   return fetch(url, o).then(function(r){ if (t) clearTimeout(t); return r.text(); }, function(e){
@@ -178,7 +182,7 @@ function pedirXHR(url, o){
   return new Promise(function(ok, ko){
     var x = new XMLHttpRequest();
     x.open(o.method || 'GET', url, true);
-    x.timeout = ESPERA_MS;
+    x.timeout = o.espera || ESPERA_MS;
     if (o.headers) for (var h in o.headers) x.setRequestHeader(h, o.headers[h]);
     x.onload = function(){ try { ok(interpretar(x.responseText)); } catch(e){ ko(e); } };
     x.onerror = function(){ ko(new Error('Sin conexión con el servidor.')); };
@@ -253,6 +257,10 @@ function pintarInicio(){
   var h = '';
   for (var i=0;i<FORMULARIOS.length;i++){
     var f = FORMULARIOS[i];
+    if (f.enlace){
+      h += '<button class="grande" onclick="irA(\'' + f.clave + '\')"><b>' + f.icono + ' ' + esc(f.nombre) + '</b><span>' + esc(f.ayuda) + '</span></button>';
+      continue;
+    }
     var ult = leerJSON('luis_ult_' + f.clave);
     var bor = leerJSON(claveBorrador(f.clave));
     var pend = leerJSON('luis_pend_' + f.clave);
@@ -271,6 +279,8 @@ function pintarInicio(){
     $('estadoInicio').innerHTML = malos.length ? '⚠️ ' + esc(malos.join(' · ')) : '';
   }, function(e){ $('estadoInicio').innerHTML = 'Sin conexión por ahora. ' + esc(e.message); });
 }
+// Abre otra app en la misma pestaña (con "atrás" del teléfono se vuelve aquí).
+function irA(clave){ var f = infoForm(clave); if (f && f.enlace) location.href = f.enlace; }
 function hayAlgo(b){ for (var k in (b.resp || {})) if (!vacio(b.resp[k])) return true; return false; }
 
 // ===================== ABRIR UN FORMULARIO =====================
@@ -527,7 +537,7 @@ function enviar(){
   if (!PRUEBA && !pend) guardarJSON('luis_pend_' + CLAVE, { envio_id: envioId, ms: Date.now(), borrador: B });
   $('bSigue').disabled = true; $('bSigue').innerHTML = PRUEBA ? 'Probando…' : 'Enviando…';
   var clave = CLAVE;
-  api(PRUEBA ? 'probar' : 'enviar', { formulario: clave, envio_id: envioId, respuestas: env.respuestas, paginas: env.paginas }).then(function(d){
+  api(PRUEBA ? 'probar' : 'enviar', { formulario: clave, envio_id: envioId, respuestas: env.respuestas, paginas: env.paginas }, ESPERA_ENVIO_MS).then(function(d){
     if (PRUEBA) {
       $('revisarError').innerHTML = '<div class="caja ok">✅ El formulario aceptó todas las respuestas (no se envió nada).<br><a href="' + esc(d.enlace) + '" target="_blank" rel="noopener">Ver el Google Form prellenado</a></div>';
       $('bSigue').disabled = false; $('bSigue').innerHTML = 'Probar otra vez';
