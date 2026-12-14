@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#1a3a63">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Luis">
+<title>Formularios de Luis · Mister Pacas</title>
+<!--
+  MISTER PACAS · App de formularios de Luis · página del teléfono · versión 1.0 · 14/12/2026
+  Va en GitHub Pages: novedades/luis/index.html
+  Lo único que se cambia es la línea  var API = '...'  (la dirección /exec del Apps Script).
+  Las preguntas NO están en esta página: se leen de cada Google Form a través del Apps Script.
+  Para probar sin enviar nada, abra la página con  ?prueba=1  al final del enlace.
+  JavaScript clásico (sin funciones flecha ni plantillas) para que corra en teléfonos viejos.
+-->
+<style>
+  :root{--az:#1a3a63;--az2:#e8eef6;--bg:#f4f6f9;--pa:#fff;--tx:#1d2330;--mut:#6b7280;--bo:#e2e6ec;
+        --ve:#1e7d4f;--ve2:#e3f4ea;--am:#9a6700;--am2:#fff4d6;--ro:#b42318;--ro2:#fde8e6}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;background:var(--bg);color:var(--tx);
+       font-size:17px;line-height:1.35;-webkit-text-size-adjust:100%}
+  header{position:-webkit-sticky;position:sticky;top:0;z-index:5;background:var(--az);color:#fff;
+         padding:10px 14px;padding-top:calc(10px + env(safe-area-inset-top));display:-webkit-box;display:flex;align-items:center}
+  header .t{flex:1;-webkit-box-flex:1;font-weight:700;font-size:17px}
+  header .s{font-size:13px;opacity:.85;font-weight:400}
+  header button{background:none;border:1px solid rgba(255,255,255,.55);color:#fff;border-radius:8px;padding:6px 10px;font-size:14px;font-family:inherit}
+  main{padding:12px 12px 130px;max-width:640px;margin:0 auto}
+  .hide{display:none !important}
+  h2{font-size:20px;margin:6px 0 4px}
+  .mut{color:var(--mut);font-size:14px}
+  .grande{display:block;width:100%;text-align:left;border:1px solid var(--bo);background:var(--pa);border-radius:14px;
+          padding:20px 16px;margin:0 0 12px;font-size:18px;font-family:inherit;color:var(--tx);cursor:pointer}
+  .grande b{display:block;font-size:21px}
+  .grande span{display:block;color:var(--mut);font-size:14px;margin-top:4px}
+  .grande.apagado{opacity:.6}
+  .caja{background:var(--pa);border:1px solid var(--bo);border-radius:12px;padding:12px;margin-bottom:12px}
+  .ok{background:var(--ve2);border-color:#b8e0c8}
+  .av{background:var(--am2);border-color:#f0d58a}
+  .mal{background:var(--ro2);border-color:#f3b8b2}
+  .preg{background:var(--pa);border:1px solid var(--bo);border-radius:12px;padding:14px 12px;margin-bottom:12px}
+  .preg.error{border-color:var(--ro);background:#fffafa}
+  .preg .tit{font-weight:700;font-size:17px;margin-bottom:4px}
+  .preg .tit .req{color:var(--ro)}
+  .preg .ay{color:var(--mut);font-size:14px;margin-bottom:8px;white-space:pre-wrap}
+  .preg .err{color:var(--ro);font-size:14px;margin-top:6px}
+  .seccion{font-size:15px;color:var(--az);font-weight:700;margin:4px 0 2px}
+  .cabeza{margin:2px 0 10px}
+  .cabeza .ay{color:var(--mut);font-size:14px;white-space:pre-wrap}
+  .subt{font-weight:700;font-size:17px;margin:14px 0 4px;color:var(--az)}
+  input[type=text],input[type=date],input[type=time],input[type=datetime-local],textarea,select{width:100%;font-size:18px;padding:12px;
+          border:1px solid var(--bo);border-radius:10px;font-family:inherit;color:var(--tx);background:#fff;-webkit-appearance:none;appearance:none}
+  textarea{min-height:90px}
+  .ops button{display:block;width:100%;text-align:left;border:1px solid var(--bo);background:#fff;border-radius:10px;
+          padding:13px 12px;margin:0 0 8px;font-size:17px;font-family:inherit;color:var(--tx);cursor:pointer}
+  .ops button:before{content:"";display:inline-block;width:16px;height:16px;border:2px solid var(--mut);border-radius:50%;
+          margin-right:10px;vertical-align:-3px;background:#fff}
+  .ops.cas button:before{border-radius:4px}
+  .ops button.on{background:var(--az);color:#fff;border-color:var(--az)}
+  .ops button.on:before{border-color:#fff;background:#fff;box-shadow:inset 0 0 0 3px var(--az)}
+  .escala button{display:inline-block;min-width:48px;border:1px solid var(--bo);background:#fff;border-radius:10px;padding:12px;margin:0 6px 6px 0;font-size:17px;font-family:inherit}
+  .escala button.on{background:var(--az);color:#fff;border-color:var(--az)}
+  .fila{display:-webkit-box;display:flex;align-items:center}
+  .fila > *{margin-right:8px}
+  .fila input{flex:1;-webkit-box-flex:1}
+  .btn{display:inline-block;border:1px solid var(--az);background:#fff;color:var(--az);border-radius:10px;padding:12px 16px;
+       font-size:16px;font-family:inherit;cursor:pointer;margin:6px 6px 0 0}
+  .btn.pri{background:var(--az);color:#fff}
+  .btn.ro{border-color:var(--ro);color:var(--ro)}
+  .btn.chico{padding:8px 12px;font-size:15px;margin:0}
+  .pie{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--bo);padding:10px 12px;
+       padding-bottom:calc(10px + env(safe-area-inset-bottom));z-index:6;display:-webkit-box;display:flex}
+  .pie .btn{margin:0;-webkit-box-flex:1;flex:1}
+  .pie .btn + .btn{margin-left:10px}
+  .res{border-bottom:1px solid var(--bo);padding:8px 0}
+  .res:last-child{border-bottom:0}
+  .res small{display:block;color:var(--mut);font-size:13px}
+  .res div{white-space:pre-wrap;overflow-wrap:anywhere}
+  .chip{display:inline-block;font-size:12px;padding:2px 8px;border-radius:10px;background:var(--am2);color:var(--am);margin-top:6px;font-weight:600}
+  .cargando{padding:30px 0;text-align:center;color:var(--mut)}
+  a{color:var(--az)}
+</style>
+</head>
+<body>
+<header>
+  <div class="t" id="titulo">Formularios de Luis<div class="s" id="subtitulo">Mister Pacas</div></div>
+  <button id="bInicio" class="hide" onclick="pedirSalir()">Inicio</button>
+</header>
+
+<main>
+  <!-- INICIO: los tres botones -->
+  <section id="pInicio">
+    <div id="avisoPrueba" class="caja av hide">Modo prueba: el botón final <b>no envía</b>, solo le muestra el Google Form prellenado para revisar.</div>
+    <div id="pendientes"></div>
+    <div id="botones"></div>
+    <p class="mut" id="estadoInicio"></p>
+  </section>
+
+  <!-- FORMULARIO: una sección a la vez -->
+  <section id="pForm" class="hide">
+    <div class="seccion" id="numSeccion"></div>
+    <div class="cabeza" id="cabeza"></div>
+    <div id="preguntas"></div>
+  </section>
+
+  <!-- REVISAR ANTES DE ENVIAR -->
+  <section id="pRevisar" class="hide">
+    <h2>Revise antes de enviar</h2>
+    <p class="mut" id="revisarNota"></p>
+    <div class="caja" id="resumen"></div>
+    <div id="revisarError"></div>
+  </section>
+
+  <!-- RESULTADO -->
+  <section id="pFin" class="hide">
+    <div id="finCaja"></div>
+    <button class="grande" onclick="irInicio()"><b>Volver al inicio</b></button>
+  </section>
+</main>
+
+<div class="pie hide" id="pie">
+  <button class="btn" id="bAtras" onclick="atras()">Atrás</button>
+  <button class="btn pri" id="bSigue" onclick="siguiente()">Siguiente</button>
+</div>
+
+<script>
+// ===================== CONEXIÓN CON EL APPS SCRIPT =====================
+// Único dato que hay que cambiar: la dirección /exec de la implementación del Apps Script.
+var API = 'PEGAR_AQUI_LA_URL_QUE_TERMINA_EN_/exec';
+var VERSION_APP = '1.0';
+var ESPERA_MS = 60000;
+
+// Los tres botones (el orden en que salen). Los nombres de las preguntas vienen de cada Google Form.
+var FORMULARIOS = [
+  { clave: 'lavanderia',  icono: '🧺', nombre: 'Lavandería',             ayuda: 'Sacos que salen a lavar o vuelven lavados' },
+  { clave: 'supervision', icono: '📋', nombre: 'Informe de supervisión', ayuda: 'El informe del día' },
+  { clave: 'horarios',    icono: '⏰', nombre: 'Horarios',               ayuda: 'Marcar entrada o salida' }
+];
+// Respuesta que viene puesta (se puede cambiar). Solo se usa si esa opción existe en el formulario.
+var PREDETERMINADOS = { horarios: { 'NOMBRE': 'LUIS' } };
+// Preguntas cuya última respuesta se recuerda en este teléfono.
+var RECORDAR = { horarios: ['NOMBRE'] };
+// En Horarios la "Marca temporal" es la hora en que llega el envío, no la hora en que se tocó el botón.
+var AVISO_HORA = { horarios: true };
+
+var PRUEBA = /[?&]prueba=1/.test(location.search);
+
+function leerLocal(k){ try { return window.localStorage.getItem(k) || ''; } catch(e){ return ''; } }
+function guardarLocal(k, v){ try { if (v) window.localStorage.setItem(k, v); else window.localStorage.removeItem(k); } catch(e){} }
+function leerJSON(k){ var t = leerLocal(k); if (!t) return null; try { return JSON.parse(t); } catch(e){ return null; } }
+function guardarJSON(k, o){ guardarLocal(k, o ? JSON.stringify(o) : ''); }
+
+// Todo va por POST con texto plano (evita el "preflight" que Apps Script no responde). Nunca se envían cookies.
+function api(accion, cuerpo){
+  var b = { api: accion, version_app: VERSION_APP };
+  for (var k in (cuerpo || {})) if (Object.prototype.hasOwnProperty.call(cuerpo, k)) b[k] = cuerpo[k];
+  if (API.indexOf('/exec') < 0 || API.indexOf('PEGAR') === 0) return Promise.reject(new Error('Falta poner la dirección del Apps Script en la página (var API).'));
+  return pedir(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(b) });
+}
+function pedir(url, o){
+  if (typeof fetch !== 'function') return pedirXHR(url, o);
+  var ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+  var t = ctrl ? setTimeout(function(){ ctrl.abort(); }, ESPERA_MS) : null;
+  if (ctrl) o.signal = ctrl.signal;
+  o.redirect = 'follow';
+  o.credentials = 'omit';
+  return fetch(url, o).then(function(r){ if (t) clearTimeout(t); return r.text(); }, function(e){
+    if (t) clearTimeout(t);
+    if (e && e.name === 'AbortError') throw new Error('El servidor tardó demasiado en responder.');
+    throw new Error('Sin conexión con el servidor.');
+  }).then(interpretar);
+}
+function pedirXHR(url, o){
+  return new Promise(function(ok, ko){
+    var x = new XMLHttpRequest();
+    x.open(o.method || 'GET', url, true);
+    x.timeout = ESPERA_MS;
+    if (o.headers) for (var h in o.headers) x.setRequestHeader(h, o.headers[h]);
+    x.onload = function(){ try { ok(interpretar(x.responseText)); } catch(e){ ko(e); } };
+    x.onerror = function(){ ko(new Error('Sin conexión con el servidor.')); };
+    x.ontimeout = function(){ ko(new Error('El servidor tardó demasiado en responder.')); };
+    x.send(o.body || null);
+  });
+}
+function interpretar(txt){
+  var j;
+  try { j = JSON.parse(txt); }
+  catch (e) { throw new Error('El servidor respondió algo inesperado. Revise que el Apps Script esté implementado con acceso "Cualquier persona".'); }
+  if (!j.ok) { var er = new Error(j.error || 'Error en el servidor.'); er.servidor = true; throw er; }
+  return j.datos;
+}
+
+// ===================== UTILIDADES =====================
+function $(id){ return document.getElementById(id); }
+function esc(s){ return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function mostrar(id){ var ss = ['pInicio','pForm','pRevisar','pFin']; for (var i=0;i<ss.length;i++) $(ss[i]).className = ss[i]===id ? '' : 'hide'; window.scrollTo(0,0); }
+function esArreglo(v){ return Object.prototype.toString.call(v) === '[object Array]'; }
+function vacio(v){ return v === undefined || v === null || v === '' || (esArreglo(v) && v.length === 0); }
+function norm(s){ return String(s || '').replace(/\s+/g,' ').replace(/^\s+|\s+$/g,'').toUpperCase(); }
+function nuevoId(){ var s = 'L' + Date.now().toString(36); for (var i=0;i<10;i++) s += 'abcdefghijkmnpqrstuvwxyz23456789'.charAt(Math.floor(Math.random()*32)); return s; }
+function hoyISO(){ var d = new Date(); return d.getFullYear() + '-' + dos(d.getMonth()+1) + '-' + dos(d.getDate()); }
+function dos(n){ return (n < 10 ? '0' : '') + n; }
+function horaCorta(ms){ var d = new Date(ms); var h = dos(d.getHours()) + ':' + dos(d.getMinutes());
+  return (d.toDateString() === new Date().toDateString()) ? 'hoy ' + h : dos(d.getDate()) + '/' + dos(d.getMonth()+1) + ' ' + h; }
+function buscar(arr, f){ for (var i=0;i<arr.length;i++) if (f(arr[i])) return arr[i]; return null; }
+function infoForm(clave){ return buscar(FORMULARIOS, function(f){ return f.clave === clave; }); }
+var OTRA = '__otra__';
+
+// ===================== NAVEGACIÓN ENTRE SECCIONES (igual que Google Forms) =====================
+// Devuelve el número de la sección siguiente, o 'enviar'.
+function destino(est, idx, resp){
+  var pg = est.paginas[idx];
+  var nav = pg.despues || { tipo: 'CONTINUE' };
+  for (var i=0;i<pg.preguntas.length;i++){
+    var q = pg.preguntas[i];
+    if (!q.salta || vacio(resp[q.id])) continue;
+    var o = buscar(q.opciones, function(o){ return o.v === resp[q.id]; });
+    if (o) nav = o.nav ? { tipo: o.nav, a: o.a } : { tipo: 'CONTINUE' };
+  }
+  if (nav.tipo === 'SUBMIT') return 'enviar';
+  if (nav.tipo === 'RESTART') return 0;
+  if (nav.tipo === 'GO_TO_PAGE'){
+    for (var j=0;j<est.paginas.length;j++) if (est.paginas[j].id === nav.a) return j;
+  }
+  return (idx + 1 < est.paginas.length) ? idx + 1 : 'enviar';
+}
+
+// ===================== ESTADO =====================
+var EST = null;      // preguntas del formulario abierto
+var CLAVE = '';
+var B = null;        // borrador: { resp:{}, otra:{}, camino:[índices], envio_id }
+var ESTRUCTURAS = {};
+
+function claveBorrador(c){ return 'luis_bor_' + c; }
+function guardarBorrador(){ if (CLAVE && B) guardarJSON(claveBorrador(CLAVE), B); }
+
+// ===================== INICIO =====================
+function irInicio(){
+  EST = null; CLAVE = ''; B = null;
+  $('bInicio').className = 'hide';
+  $('pie').className = 'pie hide';
+  $('subtitulo').innerHTML = 'Mister Pacas' + (PRUEBA ? ' · PRUEBA' : '');
+  mostrar('pInicio');
+  pintarInicio();
+}
+
+function pintarInicio(){
+  $('avisoPrueba').className = PRUEBA ? 'caja av' : 'caja av hide';
+  var h = '';
+  for (var i=0;i<FORMULARIOS.length;i++){
+    var f = FORMULARIOS[i];
+    var ult = leerJSON('luis_ult_' + f.clave);
+    var bor = leerJSON(claveBorrador(f.clave));
+    var pend = leerJSON('luis_pend_' + f.clave);
+    h += '<button class="grande" onclick="abrir(\'' + f.clave + '\')"><b>' + f.icono + ' ' + esc(f.nombre) + '</b><span>' + esc(f.ayuda) + '</span>' +
+      (ult ? '<span>Último envío: ' + esc(horaCorta(ult.ms)) + '</span>' : '') +
+      (pend ? '<span class="chip">Envío sin confirmar · toque para reintentar</span>' : (bor && hayAlgo(bor) ? '<span class="chip">Tiene uno empezado</span>' : '')) +
+      '</button>';
+  }
+  $('botones').innerHTML = h;
+  $('estadoInicio').innerHTML = '';
+  // Se traen las preguntas por adelantado para que abra rápido.
+  if (API.indexOf('PEGAR') === 0) { $('estadoInicio').innerHTML = 'Falta poner la dirección del Apps Script en la página (var API).'; return; }
+  api('inicio', {}).then(function(d){
+    var malos = [];
+    for (var i=0;i<d.formularios.length;i++) if (!d.formularios[i].listo) malos.push(d.formularios[i].nombre + ': ' + d.formularios[i].aviso);
+    $('estadoInicio').innerHTML = malos.length ? '⚠️ ' + esc(malos.join(' · ')) : '';
+  }, function(e){ $('estadoInicio').innerHTML = 'Sin conexión por ahora. ' + esc(e.message); });
+}
+function hayAlgo(b){ for (var k in (b.resp || {})) if (!vacio(b.resp[k])) return true; return false; }
+
+// ===================== ABRIR UN FORMULARIO =====================
+function abrir(clave){
+  CLAVE = clave;
+  var f = infoForm(clave);
+  $('subtitulo').innerHTML = esc(f.nombre) + (PRUEBA ? ' · PRUEBA' : '');
+  $('bInicio').className = '';
+  var pend = leerJSON('luis_pend_' + clave);
+  var guardada = leerJSON('luis_est_' + clave);
+  mostrar('pForm');
+  $('pie').className = 'pie hide';
+  if (pend && guardada){ EST = guardada; B = pend.borrador; revisar(); return; }
+  if (guardada){ empezar(guardada); }
+  else { $('numSeccion').innerHTML = ''; $('cabeza').innerHTML = ''; $('preguntas').innerHTML = '<div class="cargando">Cargando preguntas…</div>'; }
+  // Siempre se piden las preguntas de este momento (si alguien cambió el Google Form).
+  api('estructura', { formulario: clave }).then(function(est){
+    if (CLAVE !== clave) return;
+    var cambio = !guardada || JSON.stringify(guardada.paginas) !== JSON.stringify(est.paginas);
+    guardarJSON('luis_est_' + clave, est);
+    if (cambio && $('pForm').className === '') empezar(est);
+    else EST = est;
+  }, function(e){
+    if (CLAVE !== clave) return;
+    if (!guardada) $('preguntas').innerHTML = '<div class="caja mal">No pude traer las preguntas. ' + esc(e.message) + '</div><button class="btn" onclick="abrir(\'' + clave + '\')">Reintentar</button>';
+  });
+}
+
+function empezar(est){
+  EST = est;
+  B = leerJSON(claveBorrador(CLAVE));
+  if (!B || !B.camino || !B.camino.length || B.camino[B.camino.length-1] >= est.paginas.length) B = { resp: {}, otra: {}, camino: [0] };
+  if (!B.otra) B.otra = {};
+  // Respuestas predeterminadas y recordadas
+  var pre = PREDETERMINADOS[CLAVE] || {}, rec = RECORDAR[CLAVE] || [];
+  recorrer(est, function(q){
+    if (!vacio(B.resp[q.id])) return;
+    var t = norm(q.titulo), val = '';
+    for (var i=0;i<rec.length;i++) if (norm(rec[i]) === t) val = leerLocal('luis_rec_' + CLAVE + '_' + t);
+    if (!val) for (var k in pre) if (norm(k) === t) val = pre[k];
+    if (val && q.opciones && buscar(q.opciones, function(o){ return o.v === val; })) B.resp[q.id] = val;
+  });
+  if (!est.recibiendo) { $('preguntas').innerHTML = '<div class="caja mal">Este formulario no está recibiendo respuestas en Google Forms. Avise a Carlos.</div>'; return; }
+  pintarSeccion();
+}
+function recorrer(est, f){ for (var i=0;i<est.paginas.length;i++) for (var j=0;j<est.paginas[i].preguntas.length;j++) f(est.paginas[i].preguntas[j], i); }
+
+// ===================== PINTAR UNA SECCIÓN =====================
+function idxActual(){ return B.camino[B.camino.length-1]; }
+
+function pintarSeccion(){
+  var idx = idxActual(), pg = EST.paginas[idx];
+  $('numSeccion').innerHTML = EST.paginas.length > 1 ? 'Sección ' + (B.camino.length) : '';
+  var cab = '';
+  if (idx === 0) {
+    cab = '<h2>' + esc(EST.titulo) + '</h2>' + (EST.descripcion ? '<div class="ay">' + esc(EST.descripcion) + '</div>' : '');
+  } else {
+    cab = '<h2>' + esc(pg.titulo) + '</h2>' + (pg.ayuda ? '<div class="ay">' + esc(pg.ayuda) + '</div>' : '');
+  }
+  if (AVISO_HORA[CLAVE] && idx === 0) cab += '<div class="mut">La hora que queda registrada es la del momento en que se envía.</div>';
+  $('cabeza').innerHTML = cab;
+  var h = '';
+  for (var i=0;i<pg.preguntas.length;i++) h += pintarPregunta(pg.preguntas[i]);
+  if (!h) h = '<p class="mut">Esta sección no tiene preguntas.</p>';
+  $('preguntas').innerHTML = h;
+  $('pie').className = 'pie';
+  $('bAtras').innerHTML = B.camino.length > 1 ? 'Atrás' : 'Salir';
+  ponerBotonSigue();
+  window.scrollTo(0,0);
+}
+
+function ponerBotonSigue(){
+  var d = destino(EST, idxActual(), B.resp);
+  $('bSigue').innerHTML = d === 'enviar' ? 'Revisar y enviar' : 'Siguiente';
+}
+
+function pintarPregunta(q){
+  var v = B.resp[q.id], h = '';
+  if (q.tipo === 'titulo') return '<div class="subt">' + esc(q.titulo) + '</div>' + (q.ayuda ? '<div class="mut">' + esc(q.ayuda) + '</div>' : '');
+  h += '<div class="preg" id="q_' + q.id + '"><div class="tit">' + esc(q.titulo) + (q.req ? ' <span class="req">*</span>' : '') + '</div>';
+  if (q.ayuda) h += '<div class="ay">' + esc(q.ayuda) + '</div>';
+  var id = esc(q.id);
+  if (q.tipo === 'texto') {
+    h += '<input type="text" ' + (q.numero ? 'inputmode="decimal" ' : '') + 'value="' + esc(v || '') + '" oninput="escribir(\'' + id + '\', this.value)">';
+  } else if (q.tipo === 'parrafo') {
+    h += '<textarea oninput="escribir(\'' + id + '\', this.value)">' + esc(v || '') + '</textarea>';
+  } else if (q.tipo === 'opcion' || (q.tipo === 'lista' && q.opciones.length <= 12)) {
+    h += '<div class="ops">';
+    for (var i=0;i<q.opciones.length;i++) {
+      h += '<button type="button" class="' + (v === q.opciones[i].v ? 'on' : '') + '" onclick="elegir(\'' + id + '\',' + i + ')">' + esc(q.opciones[i].v) + '</button>';
+    }
+    if (q.otra) {
+      h += '<button type="button" class="' + (v === OTRA ? 'on' : '') + '" onclick="elegir(\'' + id + '\',-1)">Otra…</button>';
+      if (v === OTRA) h += '<input type="text" placeholder="Escriba cuál" value="' + esc(B.otra[q.id] || '') + '" oninput="escribirOtra(\'' + id + '\', this.value)">';
+    }
+    h += '</div>';
+  } else if (q.tipo === 'lista') {
+    h += '<select onchange="elegirLista(\'' + id + '\', this.value)"><option value="">Escoja…</option>';
+    for (var j=0;j<q.opciones.length;j++) h += '<option' + (v === q.opciones[j].v ? ' selected' : '') + ' value="' + esc(q.opciones[j].v) + '">' + esc(q.opciones[j].v) + '</option>';
+    h += '</select>';
+  } else if (q.tipo === 'casillas') {
+    var arr = esArreglo(v) ? v : [];
+    h += '<div class="ops cas">';
+    for (var k=0;k<q.opciones.length;k++) h += '<button type="button" class="' + (arr.indexOf(q.opciones[k].v) >= 0 ? 'on' : '') + '" onclick="marcar(\'' + id + '\',' + k + ')">' + esc(q.opciones[k].v) + '</button>';
+    if (q.otra) {
+      h += '<button type="button" class="' + (arr.indexOf(OTRA) >= 0 ? 'on' : '') + '" onclick="marcar(\'' + id + '\',-1)">Otra…</button>';
+      if (arr.indexOf(OTRA) >= 0) h += '<input type="text" placeholder="Escriba cuál" value="' + esc(B.otra[q.id] || '') + '" oninput="escribirOtra(\'' + id + '\', this.value)">';
+    }
+    h += '</div>';
+  } else if (q.tipo === 'fecha') {
+    h += '<div class="fila"><input type="date" value="' + esc(v || '') + '" onchange="escribir(\'' + id + '\', this.value)" oninput="escribir(\'' + id + '\', this.value)">' +
+         '<button type="button" class="btn chico" onclick="ponerHoy(\'' + id + '\')">Hoy</button></div>';
+  } else if (q.tipo === 'hora') {
+    h += '<input type="time" value="' + esc(v || '') + '" onchange="escribir(\'' + id + '\', this.value)" oninput="escribir(\'' + id + '\', this.value)">';
+  } else if (q.tipo === 'fechahora') {
+    h += '<input type="datetime-local" value="' + esc(v || '') + '" onchange="escribir(\'' + id + '\', this.value)" oninput="escribir(\'' + id + '\', this.value)">';
+  } else if (q.tipo === 'duracion') {
+    h += '<input type="text" inputmode="numeric" placeholder="hh:mm" value="' + esc(v || '') + '" oninput="escribir(\'' + id + '\', this.value)">';
+  } else if (q.tipo === 'escala') {
+    h += '<div class="mut">' + esc(q.izq) + (q.izq || q.der ? ' ↔ ' : '') + esc(q.der) + '</div><div class="escala">';
+    for (var n=q.min;n<=q.max;n++) h += '<button type="button" class="' + (String(v) === String(n) ? 'on' : '') + '" onclick="elegirEscala(\'' + id + '\',' + n + ')">' + n + '</button>';
+    h += '</div>';
+  } else {
+    h += '<div class="caja av">Esta pregunta solo se puede contestar en el Google Form (' + esc(q.tipo_forms || q.tipo) + '). Avise a Carlos.</div>';
+  }
+  h += '<div class="err" id="e_' + id + '"></div></div>';
+  return h;
+}
+
+function preguntaPorId(id){ var r = null; recorrer(EST, function(q){ if (q.id === id) r = q; }); return r; }
+function repintarPregunta(id){ var el = $('q_' + id); if (el) el.outerHTML = pintarPregunta(preguntaPorId(id)); }
+function cambio(id){ limpiarError(id); guardarBorrador(); ponerBotonSigue(); }
+function escribir(id, val){ B.resp[id] = val; cambio(id); }
+function escribirOtra(id, val){ B.otra[id] = val; cambio(id); }
+function elegir(id, i){
+  var q = preguntaPorId(id);
+  var val = i < 0 ? OTRA : q.opciones[i].v;
+  B.resp[id] = (B.resp[id] === val && !q.req) ? '' : val;   // tocar otra vez quita la marca (si no es obligatoria)
+  repintarPregunta(id); cambio(id);
+}
+function elegirLista(id, val){ B.resp[id] = val; cambio(id); }
+function elegirEscala(id, n){ B.resp[id] = String(n); repintarPregunta(id); cambio(id); }
+function marcar(id, i){
+  var q = preguntaPorId(id);
+  var val = i < 0 ? OTRA : q.opciones[i].v;
+  var arr = esArreglo(B.resp[id]) ? B.resp[id].slice() : [];
+  var p = arr.indexOf(val);
+  if (p >= 0) arr.splice(p, 1); else arr.push(val);
+  B.resp[id] = arr; repintarPregunta(id); cambio(id);
+}
+function ponerHoy(id){ B.resp[id] = hoyISO(); repintarPregunta(id); cambio(id); }
+function limpiarError(id){ var e = $('e_' + id); if (e) e.innerHTML = ''; var q = $('q_' + id); if (q) q.className = 'preg'; }
+
+// ===================== REVISAR LO ESCRITO EN UNA SECCIÓN =====================
+function errorDe(q){
+  var v = B.resp[q.id];
+  if (q.tipo === 'titulo') return '';
+  if (vacio(v)) return q.req ? 'Esta pregunta es obligatoria.' : '';
+  if (v === OTRA || (esArreglo(v) && v.indexOf(OTRA) >= 0)) { if (vacio((B.otra[q.id] || '').replace(/\s/g,''))) return 'Escriba cuál es la otra opción.'; }
+  if (q.tipo === 'no_soportada') return 'Esta pregunta solo se contesta en el Google Form.';
+  if (q.numero && !/^\s*-?\d+([.,]\d+)?\s*$/.test(v)) return 'Escriba solo el número (por ejemplo 12 o 4.5).';
+  if ((q.tipo === 'texto' || q.tipo === 'parrafo') && q.req && !String(v).replace(/\s/g,'')) return 'Esta pregunta es obligatoria.';
+  if (q.tipo === 'fecha' && !/^\d{4}-\d{2}-\d{2}$/.test(v)) return 'Escoja la fecha.';
+  if (q.tipo === 'hora' && !/^\d{1,2}:\d{2}$/.test(v)) return 'Escoja la hora.';
+  if (q.tipo === 'duracion' && !/^\d{1,2}:\d{2}(:\d{2})?$/.test(v)) return 'Escriba horas y minutos así: 01:30';
+  return '';
+}
+function revisarSeccion(){
+  var pg = EST.paginas[idxActual()], primero = null;
+  for (var i=0;i<pg.preguntas.length;i++){
+    var q = pg.preguntas[i], er = errorDe(q);
+    var e = $('e_' + q.id), c = $('q_' + q.id);
+    if (e) e.innerHTML = esc(er);
+    if (c) c.className = er ? 'preg error' : 'preg';
+    if (er && !primero) primero = c;
+  }
+  if (primero && primero.scrollIntoView) primero.scrollIntoView();
+  return !primero;
+}
+
+// ===================== AVANZAR / RETROCEDER =====================
+function siguiente(){
+  if ($('pRevisar').className === '') { enviar(); return; }
+  if (!revisarSeccion()) return;
+  var d = destino(EST, idxActual(), B.resp);
+  if (d === 'enviar') { revisar(); return; }
+  if (B.camino.indexOf(d) >= 0) B.camino = B.camino.slice(0, B.camino.indexOf(d) + 1);   // por si una regla manda atrás
+  else B.camino.push(d);
+  guardarBorrador(); pintarSeccion();
+}
+function atras(){
+  if ($('pRevisar').className === '') {
+    if (leerJSON('luis_pend_' + CLAVE)) { pedirSalir(); return; }   // el envío sin confirmar no se edita
+    mostrar('pForm'); pintarSeccion(); return;
+  }
+  if (B.camino.length > 1) { B.camino.pop(); guardarBorrador(); pintarSeccion(); return; }
+  pedirSalir();
+}
+function pedirSalir(){
+  if (B && hayAlgo(B) && $('pFin').className !== '') {
+    // Lo escrito se queda guardado en el teléfono como borrador.
+    guardarBorrador();
+  }
+  irInicio();
+}
+
+// ===================== RESUMEN Y ENVÍO =====================
+function valorTexto(q, v){
+  if (esArreglo(v)) return v.map(function(x){ return x === OTRA ? (B.otra[q.id] || '') : x; }).join(', ');
+  if (v === OTRA) return B.otra[q.id] || '';
+  if (q.tipo === 'fecha' && /^\d{4}-\d{2}-\d{2}$/.test(v)) return v.substr(8,2) + '/' + v.substr(5,2) + '/' + v.substr(0,4);
+  return String(v);
+}
+// Solo lo de las secciones recorridas (como Google Forms).
+function armarEnvio(){
+  var respuestas = {}, paginas = [], lineas = [];
+  for (var i=0;i<B.camino.length;i++){
+    var pg = EST.paginas[B.camino[i]];
+    paginas.push(pg.id);
+    for (var j=0;j<pg.preguntas.length;j++){
+      var q = pg.preguntas[j], v = B.resp[q.id];
+      if (q.tipo === 'titulo' || vacio(v)) continue;
+      var texto = valorTexto(q, v);
+      if (q.numero) texto = String(texto).replace(/\s/g,'').replace(',', '.');
+      respuestas[q.id] = esArreglo(v) ? v.map(function(x){ return x === OTRA ? (B.otra[q.id] || '').replace(/^\s+|\s+$/g,'') : x; })
+                       : (v === OTRA ? (B.otra[q.id] || '').replace(/^\s+|\s+$/g,'') : (q.numero ? texto : v));
+      lineas.push({ t: q.titulo, v: texto });
+    }
+  }
+  return { respuestas: respuestas, paginas: paginas, lineas: lineas };
+}
+
+function revisar(){
+  var env = armarEnvio();
+  var h = '';
+  for (var i=0;i<env.lineas.length;i++) h += '<div class="res"><small>' + esc(env.lineas[i].t) + '</small><div>' + esc(env.lineas[i].v) + '</div></div>';
+  $('resumen').innerHTML = h || '<p class="mut">No hay respuestas.</p>';
+  var pend = leerJSON('luis_pend_' + CLAVE);
+  $('revisarNota').innerHTML = pend
+    ? 'Este envío se intentó ' + esc(horaCorta(pend.ms)) + ' y no se confirmó. Reintentar no lo duplica.' + (AVISO_HORA[CLAVE] ? ' La hora que queda es la del momento en que llegue.' : '')
+    : 'Si algo está mal, toque Atrás.';
+  $('revisarError').innerHTML = '';
+  $('bAtras').innerHTML = pend ? 'Salir' : 'Atrás';
+  $('bSigue').innerHTML = PRUEBA ? 'Probar (no envía)' : (pend ? 'Reintentar envío' : 'Enviar');
+  $('bSigue').disabled = false;
+  $('pie').className = 'pie';
+  mostrar('pRevisar');
+}
+
+function enviar(){
+  var env = armarEnvio();
+  var pend = leerJSON('luis_pend_' + CLAVE);
+  var envioId = pend ? pend.envio_id : nuevoId();
+  if (!PRUEBA && !pend) guardarJSON('luis_pend_' + CLAVE, { envio_id: envioId, ms: Date.now(), borrador: B });
+  $('bSigue').disabled = true; $('bSigue').innerHTML = PRUEBA ? 'Probando…' : 'Enviando…';
+  var clave = CLAVE;
+  api(PRUEBA ? 'probar' : 'enviar', { formulario: clave, envio_id: envioId, respuestas: env.respuestas, paginas: env.paginas }).then(function(d){
+    if (PRUEBA) {
+      $('revisarError').innerHTML = '<div class="caja ok">✅ El formulario aceptó todas las respuestas (no se envió nada).<br><a href="' + esc(d.enlace) + '" target="_blank" rel="noopener">Ver el Google Form prellenado</a></div>';
+      $('bSigue').disabled = false; $('bSigue').innerHTML = 'Probar otra vez';
+      return;
+    }
+    // Recordar lo que se pidió recordar
+    var rec = RECORDAR[clave] || [];
+    recorrer(EST, function(q){ for (var i=0;i<rec.length;i++) if (norm(rec[i]) === norm(q.titulo) && typeof B.resp[q.id] === 'string' && B.resp[q.id] !== OTRA) guardarLocal('luis_rec_' + clave + '_' + norm(q.titulo), B.resp[q.id]); });
+    guardarJSON('luis_pend_' + clave, null);
+    guardarJSON(claveBorrador(clave), null);
+    guardarJSON('luis_ult_' + clave, { ms: Date.now() });
+    $('pie').className = 'pie hide';
+    $('finCaja').innerHTML = '<div class="caja ok"><h2>✅ Enviado</h2><p>' + esc(infoForm(clave).nombre) + ' quedó guardado ' + esc(d.hora ? 'a las ' + d.hora.substr(11,5) : '') + '.</p></div>';
+    mostrar('pFin');
+  }, function(e){
+    $('bSigue').disabled = false;
+    if (PRUEBA) { $('bSigue').innerHTML = 'Probar otra vez'; $('revisarError').innerHTML = '<div class="caja mal">' + esc(e.message) + '</div>'; return; }
+    if (e.servidor) {
+      // El servidor lo rechazó (falta algo, opción que ya no existe…): no se envió, se puede corregir.
+      guardarJSON('luis_pend_' + clave, null);
+      $('bAtras').innerHTML = 'Atrás';
+      $('bSigue').innerHTML = 'Enviar';
+      $('revisarError').innerHTML = '<div class="caja mal">No se envió. ' + esc(e.message) + '</div>';
+    } else {
+      $('bAtras').innerHTML = 'Salir';
+      $('bSigue').innerHTML = 'Reintentar envío';
+      $('revisarError').innerHTML = '<div class="caja mal">No se pudo confirmar el envío (' + esc(e.message) + '). Quedó guardado en el teléfono: toque Reintentar cuando tenga señal. No se duplica.' +
+        (AVISO_HORA[clave] ? '<br><b>Ojo:</b> la hora que queda es la del momento en que llegue. Si llega tarde, avise para que la corrijan.' : '') + '</div>';
+    }
+  });
+}
+
+irInicio();
+</script>
+</body>
+</html>
