@@ -913,12 +913,13 @@ function npRevisar(id){
     for (var a = 0; a < d.avisos.length; a++) h += '<div class="msg warn">' + esc(d.avisos[a]) + '</div>';
     if (zoho && !d.crearEnZoho) h += '<div class="msg warn">La creación en Zoho está apagada. Enciéndala en la hoja: Revisión › Pacas nuevas: encender creación en Zoho.</div>';
     h += npTablaPlan(d.plan);
-    var bloqueo = d.errores.length || (zoho && !d.crearEnZoho) || !agrega;
-    if (!agrega && !d.errores.length) h += '<div class="msg ok">Ya está en todos los sistemas. No hay nada que agregar.</div>';
+    // Si ya está en todos los sistemas, el botón no agrega nada: solo cierra la propuesta como Enviada.
+    var bloqueo = d.errores.length || (zoho && !d.crearEnZoho);
+    if (!agrega && !d.errores.length) h += '<div class="msg ok">Ya está en todos los sistemas. No hay nada que agregar: al tocar el botón solo queda como Enviada.</div>';
     else if (!bloqueo) h += '<div class="msg warn">Al enviar se crea' + (zoho === 1 ? '' : 'n') + ' ' + zoho + ' artículo' + (zoho === 1 ? '' : 's') + ' en Zoho y se agrega a ' + (agrega - zoho) +
       ' lugar' + (agrega - zoho === 1 ? '' : 'es') + ' más. Si Zoho falla, no se toca ninguna hoja.</div>';
     h += '<div id="rMsg"></div><div class="row" style="margin-top:12px"><button class="btn" style="flex:1" onclick="npPintarLista()">Volver</button>' +
-      '<button class="btn pri" style="flex:1" id="rOk"' + (bloqueo ? ' disabled' : '') + '>Enviar a los sistemas</button></div>';
+      '<button class="btn pri" style="flex:1" id="rOk"' + (bloqueo ? ' disabled' : '') + '>' + (agrega ? 'Enviar a los sistemas' : 'Marcar como enviada') + '</button></div>';
     abrirHoja(h);
     $('rOk').onclick = function(){ this.disabled = true; npEnviar(id); };
   }).catch(function(e){ abrirHoja('<h3>Revisar</h3><div class="msg err">' + esc(e.message) + '</div><button class="btn" onclick="npPintarLista()">Volver</button>'); });
