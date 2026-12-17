@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#1a3a63">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Apertura">
+<title>Apertura de paca · Mister Pacas</title>
+<!--
+  MISTER PACAS · App de Oficina · pantalla de APERTURA DE PACA · versión 1.0 · 17/12/2026
+  Va en GitHub Pages: novedades/Oficina/apertura.html
+  Reemplaza al formulario de Google de apertura de Pacas Aperturadas. Guarda directo en PACAS APERTURADAS
+  (Oficina.gs 1.0, proyecto de Apps Script de Pacas_Aperturadas), con las mismas columnas que el formulario.
+  Para verla sin guardar nada: abrir con ?demo=1 al final de la dirección.
+  JavaScript clásico (sin funciones flecha ni plantillas) para que corra en teléfonos viejos.
+-->
+<style>
+  :root{--az:#1a3a63;--az2:#e8eef6;--bg:#f4f6f9;--pa:#fff;--tx:#1d2330;--mut:#6b7280;--bo:#e2e6ec;
+        --ve:#1e7d4f;--ve2:#e3f4ea;--am:#9a6700;--am2:#fff4d6;--ro:#b42318;--ro2:#fde8e6}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;background:var(--bg);color:var(--tx);
+       font-size:17px;line-height:1.35;-webkit-text-size-adjust:100%}
+  header{position:-webkit-sticky;position:sticky;top:0;z-index:5;background:var(--az);color:#fff;
+         padding:10px 14px;padding-top:calc(10px + env(safe-area-inset-top));display:flex;align-items:center}
+  header .t{flex:1;font-weight:700;font-size:17px}
+  header .s{font-size:13px;opacity:.85;font-weight:400;display:block}
+  header a{color:#fff;border:1px solid rgba(255,255,255,.55);border-radius:8px;padding:6px 10px;font-size:14px;text-decoration:none}
+  main{padding:12px 12px 120px;max-width:640px;margin:0 auto}
+  .hide{display:none !important}
+  h2{font-size:17px;margin:18px 0 8px}
+  h2 .n{display:inline-block;width:24px;height:24px;line-height:24px;text-align:center;border-radius:12px;background:var(--az);color:#fff;font-size:14px;margin-right:6px}
+  .mut{color:var(--mut);font-size:14px}
+  .rejilla{display:-webkit-box;display:flex;flex-wrap:wrap;margin:0 -4px}
+  .rejilla button{flex:1 1 44%;min-width:44%;margin:4px;border:1px solid var(--bo);background:var(--pa);border-radius:10px;
+          padding:14px 8px;font-size:16px;font-family:inherit;color:var(--tx);cursor:pointer;text-align:center}
+  .rejilla button small{display:block;color:var(--mut);font-size:12px;margin-top:2px}
+  .rejilla button.on{background:var(--az);color:#fff;border-color:var(--az)}
+  .rejilla button.on small{color:#dbe4f0}
+  .rejilla.tres button{flex:1 1 29%;min-width:29%}
+  .lista{border:1px solid var(--bo);border-radius:10px;margin:8px 0;max-height:300px;overflow-y:auto;-webkit-overflow-scrolling:touch;background:var(--pa)}
+  .lista button{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid var(--bo);background:var(--pa);
+          padding:13px 12px;font-size:16px;font-family:inherit;color:var(--tx);cursor:pointer}
+  .lista button:last-child{border-bottom:0}
+  .lista button.on{background:var(--az2);font-weight:700}
+  .lista .vacio{padding:12px;color:var(--mut);font-size:14px}
+  input[type=text],input[type=tel],input[type=search],input[type=time],input[type=date],textarea,select{width:100%;font-size:18px;padding:12px;border:1px solid var(--bo);border-radius:10px;
+          font-family:inherit;color:var(--tx);background:#fff;-webkit-appearance:none;appearance:none}
+  textarea{min-height:90px}
+  .dos{display:-webkit-box;display:flex}
+  .dos > div{flex:1}
+  .dos > div:first-child{margin-right:10px}
+  label.et{display:block;font-size:14px;color:var(--mut);margin:0 0 4px}
+  .btn{display:inline-block;border:1px solid var(--az);background:#fff;color:var(--az);border-radius:10px;padding:12px 16px;
+       font-size:16px;font-family:inherit;cursor:pointer;margin:6px 6px 0 0}
+  .btn.pri{background:var(--az);color:#fff}
+  .btn.ancho{display:block;width:100%;margin:10px 0 0;padding:16px;font-size:18px;font-weight:700}
+  .btn[disabled]{opacity:.55}
+  .caja{background:var(--pa);border:1px solid var(--bo);border-radius:12px;padding:12px;margin:10px 0}
+  .ok{background:var(--ve2);border-color:#b8e0c8}
+  .av{background:var(--am2);border-color:#f0d58a}
+  .mal{background:var(--ro2);border-color:#f3b8b2;color:var(--ro)}
+  .cod{font-family:Menlo,Consolas,monospace;letter-spacing:1px;font-weight:700}
+  .grande{font-size:22px;text-align:center;margin:6px 0 2px}
+  .elegida{display:-webkit-box;display:flex;align-items:center;background:var(--az2);border-radius:10px;padding:10px 12px;margin:8px 0}
+  .elegida b{flex:1}
+  .elegida button{border:0;background:none;color:var(--az);font-size:15px;font-family:inherit;text-decoration:underline}
+  .demo{background:var(--am2);color:var(--am);font-size:13px;padding:8px 10px;border-radius:8px;margin-bottom:8px}
+  .nota{margin:10px 0 2px}
+  .nota .tit{display:-webkit-box;display:flex;font-size:15px;margin-bottom:4px}
+  .nota .tit b{flex:1}
+  .nota .tit span{color:var(--az);font-weight:700}
+  .diez{display:-webkit-box;display:flex;margin:0 -2px}
+  .diez button{flex:1;min-width:0;margin:0 2px;border:1px solid var(--bo);background:var(--pa);border-radius:8px;padding:11px 0;
+          font-size:15px;font-family:inherit;color:var(--tx);cursor:pointer}
+  .diez button.on{background:var(--az);color:#fff;border-color:var(--az)}
+  .resumen div{padding:3px 0}
+  footer{color:var(--mut);font-size:12px;text-align:center;margin-top:24px}
+</style>
+</head>
+<body>
+<header>
+  <div class="t">📝 Apertura de paca<span class="s" id="hFecha">Mister Pacas</span></div>
+  <a href="./">Oficina</a>
+</header>
+<main>
+  <div id="avisoDemo" class="demo hide">Modo prueba: nada de lo que registre aquí se guarda.</div>
+
+  <div id="cargando" class="caja">Cargando…</div>
+  <div id="errorCarga" class="caja mal hide"></div>
+
+  <!-- FORMULARIO -->
+  <div id="form" class="hide">
+    <h2><span class="n">1</span>¿Quién abre la paca?</h2>
+    <div class="rejilla tres" id="vendedores"></div>
+
+    <h2><span class="n">2</span>Fecha y hora de apertura</h2>
+    <div class="dos">
+      <div><label class="et" for="fecha">Fecha</label><input type="date" id="fecha"></div>
+      <div><label class="et" for="hora">Hora (24 horas)</label><input type="time" id="hora"></div>
+    </div>
+    <button type="button" class="btn" id="ahora">Poner la hora de ahora</button>
+
+    <h2><span class="n">3</span>¿Qué paca es?</h2>
+    <div id="pacaElegida" class="elegida hide"><b id="pacaTxt"></b><button type="button" id="cambiarPaca">Cambiar</button></div>
+    <div id="pacaBuscar">
+      <input type="search" id="buscar" placeholder="Buscar paca por nombre o etiqueta…" autocomplete="off">
+      <div class="lista" id="listaPacas"></div>
+      <button type="button" class="btn" id="noEsta">No está en la lista</button>
+    </div>
+    <div id="pacaEscrita" class="hide">
+      <label class="et" for="etqEscrita">Etiqueta</label>
+      <input type="text" id="etqEscrita" maxlength="80" autocomplete="off" placeholder="Ejemplo: Miami">
+      <label class="et" for="nomEscrito" style="margin-top:8px">Nombre de la paca, tal como está en la paca</label>
+      <input type="text" id="nomEscrito" maxlength="200" autocomplete="off">
+      <div class="mut">Queda con una nota en la hoja para que Sistemas la revise.</div>
+      <button type="button" class="btn" id="volverLista">Volver a la lista</button>
+    </div>
+
+    <h2><span class="n">4</span>Código de la paca</h2>
+    <input type="text" id="codigo" inputmode="numeric" maxlength="30" placeholder="Ejemplo: 1612261921" autocomplete="off" spellcheck="false">
+    <div class="mut">Cópielo tal como está en la etiqueta de la paca.</div>
+    <div id="codigoInfo" class="caja av hide"></div>
+
+    <h2><span class="n">5</span>Código liveseller</h2>
+    <input type="text" id="codLive" maxlength="30" autocomplete="off" autocapitalize="characters" spellcheck="false">
+    <div class="mut" id="codLiveAyuda">Se arma solo con quien abre y la fecha y hora de apertura.</div>
+
+    <h2><span class="n">6</span>Estado</h2>
+    <div class="rejilla" id="estados"></div>
+
+    <h2><span class="n">7</span>Calificación de 1 a 10</h2>
+    <div id="notas"></div>
+
+    <h2><span class="n">8</span>Observación</h2>
+    <textarea id="obs" maxlength="500" placeholder="Cómo vino la paca: cantidad de prendas, mermas, lo que se deba saber."></textarea>
+
+    <h2><span class="n">9</span>¿Dónde está?</h2>
+    <label class="et">Está en</label>
+    <div class="rejilla tres" id="estaEn"></div>
+    <label class="et" for="ubicacion" style="margin-top:8px">Ubicación</label>
+    <select id="ubicacion"></select>
+
+    <div id="mensaje" class="caja mal hide"></div>
+    <button type="button" class="btn pri ancho" id="guardar">Guardar apertura</button>
+  </div>
+
+  <!-- LISTO -->
+  <div id="listo" class="hide">
+    <div class="caja ok">
+      <div style="text-align:center">✅ Paca guardada en PACAS APERTURADAS</div>
+      <div class="grande cod" id="listoLive"></div>
+      <div class="resumen mut" id="listoResumen"></div>
+      <div class="mut" style="text-align:center;margin-top:6px" id="avisoListo"></div>
+    </div>
+    <button type="button" class="btn pri ancho" id="otra">Registrar otra paca</button>
+  </div>
+
+  <footer>App de Oficina · Apertura <span id="ver">1.0</span></footer>
+</main>
+
+<script>
+/* ======================= CONFIGURACIÓN ======================= */
+// Dirección /exec del Apps Script de Pacas_Aperturadas (implementación "App de Oficina").
+var API = 'https://script.google.com/macros/s/AKfycbwjrR41AYy9OGb3heLW4why2Hdm34zjsKxNNeScVxi0FBN0rwMmtcTKv-ioXLmTrmlBxg/exec';
+var VERSION = '1.0';
+var DEMO = /[?&]demo=1/.test(location.search) || API.indexOf('/exec') < 0;
+var NOTAS = ['Olor', 'Color', 'Variedad', 'Marcas', 'Calidad'];
+
+/* ======================= ESTADO ======================= */
+var D = null, PLANA = [];
+var S = nuevoEstado('');
+var guardando = false, confirmado = '';
+
+function nuevoEstado(vend){ return { vendedor: vend, etiqueta: '', nombre: '', noEsta: false, estado: '', estaEn: 'Saco', cal: [null, null, null, null, null], liveTocado: false, id: nuevoId() }; }
+function $(id){ return document.getElementById(id); }
+function mostrar(id, si){ var e = $(id); if (si) e.className = e.className.replace(/\s*\bhide\b/g, ''); else if (!/\bhide\b/.test(e.className)) e.className += ' hide'; }
+function texto(id, t){ var e = $(id); e.innerHTML = ''; e.appendChild(document.createTextNode(t)); }
+function nuevoId(){ return 'A' + Date.now().toString(36) + '-' + Math.floor(Math.random() * 1e8).toString(36); }
+function guardarLocal(k, v){ try { localStorage.setItem('oficina_apertura_' + k, v); } catch(e){} }
+function leerLocal(k){ try { return localStorage.getItem('oficina_apertura_' + k) || ''; } catch(e){ return ''; } }
+function sinTildes(t){ return String(t).toLowerCase().replace(/[áàä]/g,'a').replace(/[éèë]/g,'e').replace(/[íìï]/g,'i').replace(/[óòö]/g,'o').replace(/[úùü]/g,'u').replace(/ñ/g,'n'); }
+function dos(n){ return n < 10 ? '0' + n : String(n); }
+function fechaHoy(){ var d = new Date(); return d.getFullYear() + '-' + dos(d.getMonth() + 1) + '-' + dos(d.getDate()); }
+function horaAhora(){ var d = new Date(); return dos(d.getHours()) + ':' + dos(d.getMinutes()); }
+// "2026-12-16" + "19:21" → "1612261921"
+function codigoHora(f, h){
+  var a = String(f || '').match(/^(\d{4})-(\d{2})-(\d{2})$/), b = String(h || '').match(/^(\d{1,2}):(\d{2})$/);
+  if (!a || !b) return '';
+  return a[3] + a[2] + a[1].slice(2) + dos(Number(b[1])) + b[2];
+}
+function codLiveSugerido(){
+  var p = D && D.prefijos ? D.prefijos[S.vendedor] : '';
+  var c = codigoHora($('fecha').value, $('hora').value);
+  return p && c ? p + '-' + c : '';
+}
+
+/* ======================= SERVIDOR ======================= */
+function jsonp(params, ok, fail){
+  var cb = 'cb_' + Date.now() + '_' + Math.floor(Math.random()*100000);
+  var s = document.createElement('script');
+  var t = setTimeout(function(){ limpiar(); fail(new Error('Tiempo agotado. Revise la señal y toque Guardar otra vez: no se va a duplicar.')); }, 45000);
+  function limpiar(){
+    clearTimeout(t);
+    try { delete window[cb]; } catch(e){ window[cb] = undefined; }
+    if (s.parentNode) s.parentNode.removeChild(s);
+  }
+  window[cb] = function(r){ limpiar(); ok(r); };
+  s.onerror = function(){ limpiar(); fail(new Error('No se pudo conectar con el servidor. Revise la señal.')); };
+  s.src = API + '?' + params + '&callback=' + cb + '&t=' + Date.now();
+  document.body.appendChild(s);
+}
+function apiDatos(ok, fail){
+  if (DEMO) { setTimeout(function(){ ok(datosDemo()); }, 300); return; }
+  jsonp('api=oficina_apertura_datos', ok, fail);
+}
+function apiGuardar(d, ok, fail){
+  if (DEMO) { setTimeout(function(){ ok(guardarDemo(d)); }, 500); return; }
+  jsonp('api=oficina_apertura_guardar&d=' + encodeURIComponent(JSON.stringify(d)), ok, fail);
+}
+
+/* ======================= MODO PRUEBA ======================= */
+var demoIds = {}, demoLive = { 'S-1612261921': true };
+function datosDemo(){
+  var hoy = new Date();
+  return { ok: true, version: VERSION, hoyTexto: dos(hoy.getDate()) + '/' + dos(hoy.getMonth() + 1) + '/' + hoy.getFullYear(),
+    grupos: [{ e: 'Miami', n: ['Paca de prueba 1 - Miami', 'Paca de prueba 2 - Miami'] }, { e: 'Buho', n: ['Paca de prueba 3 Búho'] }, { e: 'Sasama', n: ['Paca de prueba 4 Sasama'] }],
+    estados: ['Vendido', 'Clasificacion', 'Apartado', 'Mostrando', 'Proceso de Compra', 'Revisar', 'No encontrada'],
+    vendedores: ['Christian', 'Martha', 'Janio'], prefijos: { Christian: 'C', Martha: 'S', Janio: 'J' },
+    estaEn: ['Media', 'Paca', 'Saco'], ubicaciones: ['Oficina', 'Bodega', 'Oficina - Planta Baja Sala', 'Oficina - Cuarto Martha'] };
+}
+function guardarDemo(d){
+  if (demoIds[d.id]) { var r = demoIds[d.id]; r.aviso = 'Esta paca ya estaba guardada.'; return r; }
+  if (demoLive[d.codLive] && !d.confirmado) return { ok: false, confirmar: true, mensaje: 'Ya hay una paca con el código liveseller ' + d.codLive + ' (fila 140: Paca de prueba). Si es otra paca, revise el código. Si está bien, toque Guardar otra vez.' };
+  demoLive[d.codLive] = true;
+  var res = { ok: true, fila: 151, codigo: d.codigo, codLive: d.codLive, etiqueta: d.etiqueta, nombre: d.nombre, estado: d.estado,
+    nuevo: d.noEsta ? 'nombre escrito a mano' : '', avisos: ['Modo prueba: no se guardó nada.'], version: VERSION };
+  demoIds[d.id] = res;
+  return res;
+}
+
+/* ======================= PANTALLA ======================= */
+function botonesRejilla(cont, valores, esOn, alElegir){
+  var div = $(cont); div.innerHTML = '';
+  for (var i = 0; i < valores.length; i++) (function(v){
+    var b = document.createElement('button'); b.type = 'button';
+    b.className = esOn(v) ? 'on' : '';
+    b.appendChild(document.createTextNode(v));
+    b.onclick = function(){ alElegir(v); };
+    div.appendChild(b);
+  })(valores[i]);
+}
+function pintarNotas(){
+  var cont = $('notas'); cont.innerHTML = '';
+  for (var i = 0; i < NOTAS.length; i++) (function(i){
+    var caja = document.createElement('div'); caja.className = 'nota';
+    var tit = document.createElement('div'); tit.className = 'tit';
+    var b = document.createElement('b'); b.appendChild(document.createTextNode(NOTAS[i])); tit.appendChild(b);
+    var v = document.createElement('span'); v.appendChild(document.createTextNode(S.cal[i] ? String(S.cal[i]) : '—')); tit.appendChild(v);
+    caja.appendChild(tit);
+    var fila = document.createElement('div'); fila.className = 'diez';
+    for (var n = 1; n <= 10; n++) (function(n){
+      var bt = document.createElement('button'); bt.type = 'button';
+      bt.className = S.cal[i] === n ? 'on' : '';
+      bt.appendChild(document.createTextNode(String(n)));
+      bt.onclick = function(){ S.cal[i] = n; pintarNotas(); };
+      fila.appendChild(bt);
+    })(n);
+    caja.appendChild(fila);
+    cont.appendChild(caja);
+  })(i);
+}
+function actualizarLive(){
+  var sug = codLiveSugerido();
+  if (!S.liveTocado) $('codLive').value = sug;
+  var p = D && D.prefijos ? D.prefijos[S.vendedor] : '';
+  if (!S.vendedor) texto('codLiveAyuda', 'Se arma solo cuando elija quién abre la paca y la fecha y hora.');
+  else if (!p) texto('codLiveAyuda', 'No encontré la letra de ' + S.vendedor + ' en las pacas anteriores. Escriba el código completo.');
+  else if (S.liveTocado && sug && $('codLive').value.toUpperCase() !== sug) texto('codLiveAyuda', 'Lo cambió a mano. El que se arma solo sería ' + sug + '.');
+  else texto('codLiveAyuda', 'Se arma solo: letra de ' + S.vendedor + ' (' + p + ') y la fecha y hora de apertura. Cámbielo solo si no es así.');
+}
+function infoCodigo(){
+  var c = $('codigo').value.replace(/\s+/g, '');
+  if (!c || /^\d{10}(-[A-Za-z])?$/.test(c)) { mostrar('codigoInfo', false); return; }
+  mostrar('codigoInfo', true);
+  texto('codigoInfo', 'Los códigos de paca suelen tener 10 números (ejemplo 1612261921). Revíselo; si está bien, siga.');
+}
+function pintar(){
+  botonesRejilla('vendedores', D.vendedores, function(v){ return S.vendedor === v; }, function(v){
+    S.vendedor = v; guardarLocal('vendedor', v); pintar();
+  });
+  botonesRejilla('estados', D.estados, function(v){ return S.estado === v; }, function(v){ S.estado = v; pintar(); });
+  botonesRejilla('estaEn', D.estaEn, function(v){ return S.estaEn === v; }, function(v){ S.estaEn = v; pintar(); });
+  var hay = !!(S.nombre && !S.noEsta);
+  mostrar('pacaElegida', hay);
+  texto('pacaTxt', hay ? S.etiqueta + ' 〰️ ' + S.nombre : '');
+  mostrar('pacaBuscar', !hay && !S.noEsta);
+  mostrar('pacaEscrita', S.noEsta);
+  if (!hay && !S.noEsta) pintarLista();
+  actualizarLive();
+}
+function pintarLista(){
+  var q = sinTildes($('buscar').value.trim());
+  var div = $('listaPacas'); div.innerHTML = '';
+  var n = 0, MAX = 60;
+  for (var i = 0; i < PLANA.length && n < MAX; i++) (function(p){
+    if (q && p.k.indexOf(q) < 0) return;
+    n++;
+    var b = document.createElement('button'); b.type = 'button';
+    b.appendChild(document.createTextNode(p.n));
+    var s = document.createElement('small'); s.style.display = 'block'; s.style.color = '#6b7280'; s.style.fontSize = '13px';
+    s.appendChild(document.createTextNode(p.e)); b.appendChild(s);
+    b.onclick = function(){ S.etiqueta = p.e; S.nombre = p.n; S.noEsta = false; pintar(); };
+    div.appendChild(b);
+  })(PLANA[i]);
+  if (!n) { var v = document.createElement('div'); v.className = 'vacio'; v.appendChild(document.createTextNode('No hay pacas con ese nombre. Toque "No está en la lista" para escribirla.')); div.appendChild(v); }
+  else if (!q) { var h = document.createElement('div'); h.className = 'vacio'; h.appendChild(document.createTextNode('Escriba parte del nombre o la etiqueta para buscar.')); div.insertBefore(h, div.firstChild); }
+}
+function pintarUbicaciones(){
+  var sel = $('ubicacion'); sel.innerHTML = '';
+  for (var i = 0; i < D.ubicaciones.length; i++) {
+    var o = document.createElement('option'); o.value = D.ubicaciones[i]; o.appendChild(document.createTextNode(D.ubicaciones[i]));
+    if (D.ubicaciones[i] === 'Oficina') o.selected = true;
+    sel.appendChild(o);
+  }
+}
+function avisar(txt, tipo){
+  if (!txt) { mostrar('mensaje', false); return; }
+  var m = $('mensaje'); m.className = 'caja ' + (tipo || 'mal'); texto('mensaje', txt);
+}
+function reunir(){
+  var d = {
+    id: S.id, vendedor: S.vendedor, fecha: $('fecha').value, hora: $('hora').value, tzMin: new Date().getTimezoneOffset(),
+    etiqueta: S.noEsta ? $('etqEscrita').value.trim() : S.etiqueta, nombre: S.noEsta ? $('nomEscrito').value.trim() : S.nombre, noEsta: S.noEsta,
+    codigo: $('codigo').value.replace(/\s+/g, ''), codLive: $('codLive').value.replace(/\s+/g, '').toUpperCase(),
+    estado: S.estado, estaEn: S.estaEn, ubicacion: $('ubicacion').value, calificacion: S.cal.slice(), observacion: $('obs').value.trim()
+  };
+  var falta = '';
+  if (!d.vendedor) falta = 'Elija quién abre la paca.';
+  else if (!d.fecha || !/^\d{1,2}:\d{2}$/.test(d.hora)) falta = 'Ponga la fecha y la hora de apertura.';
+  else if (!d.etiqueta || !d.nombre) falta = S.noEsta ? 'Escriba la etiqueta y el nombre de la paca.' : 'Elija la paca, o escríbala si no está en la lista.';
+  else if (!d.codigo) falta = 'Escriba el código de la paca.';
+  else if (!d.codLive) falta = 'Escriba el código liveseller.';
+  else if (!d.estado) falta = 'Elija el estado de la paca.';
+  else {
+    for (var i = 0; i < NOTAS.length; i++) if (!d.calificacion[i]) { falta = 'Califique ' + NOTAS[i] + ' de 1 a 10.'; break; }
+  }
+  return { d: d, falta: falta };
+}
+function guardar(){
+  if (guardando) return;
+  var r = reunir();
+  if (r.falta) { avisar(r.falta); return; }
+  if (confirmado && confirmado === r.d.codLive) r.d.confirmado = true;
+  guardando = true; $('guardar').disabled = true; texto('guardar', 'Guardando…'); avisar('');
+  apiGuardar(r.d, function(res){
+    guardando = false; $('guardar').disabled = false; texto('guardar', 'Guardar apertura');
+    if (!res || !res.ok) {
+      if (res && res.confirmar) { confirmado = r.d.codLive; avisar(res.mensaje, 'av'); return; }
+      avisar((res && res.mensaje) || 'No se pudo guardar.');
+      return;
+    }
+    confirmado = '';
+    texto('listoLive', res.codLive || '');
+    var cont = $('listoResumen'); cont.innerHTML = '';
+    var lineas = [res.etiqueta + ' 〰️ ' + res.nombre, 'Código de la paca: ' + res.codigo, 'Estado: ' + res.estado, 'Fila ' + res.fila + ' de PACAS APERTURADAS'];
+    if (res.nuevo) lineas.push('Queda con nota para revisar (' + res.nuevo + ').');
+    for (var i = 0; i < lineas.length; i++) { var dv = document.createElement('div'); dv.appendChild(document.createTextNode(lineas[i])); cont.appendChild(dv); }
+    var av = (res.aviso ? [res.aviso] : []).concat(res.avisos || []);
+    texto('avisoListo', av.join(' '));
+    mostrar('form', false); mostrar('listo', true);
+    window.scrollTo(0, 0);
+  }, function(err){
+    guardando = false; $('guardar').disabled = false; texto('guardar', 'Guardar apertura');
+    avisar(err.message);
+  });
+}
+function otra(){
+  confirmado = '';
+  S = nuevoEstado(S.vendedor);
+  $('fecha').value = fechaHoy(); $('hora').value = horaAhora();
+  $('codigo').value = ''; $('codLive').value = ''; $('obs').value = ''; $('buscar').value = ''; $('etqEscrita').value = ''; $('nomEscrito').value = '';
+  pintarUbicaciones(); mostrar('codigoInfo', false);
+  mostrar('listo', false); mostrar('form', true); avisar('');
+  pintar(); pintarNotas(); window.scrollTo(0, 0);
+}
+
+/* ======================= ARRANQUE ======================= */
+function arrancar(){
+  mostrar('avisoDemo', DEMO);
+  $('ahora').onclick = function(){ $('fecha').value = fechaHoy(); $('hora').value = horaAhora(); actualizarLive(); };
+  $('fecha').onchange = $('fecha').oninput = actualizarLive;
+  $('hora').onchange = $('hora').oninput = actualizarLive;
+  $('codLive').oninput = function(){ S.liveTocado = $('codLive').value.replace(/\s+/g, '') !== ''; actualizarLive(); };
+  $('codigo').oninput = infoCodigo;
+  $('buscar').oninput = pintarLista;
+  $('noEsta').onclick = function(){ S.noEsta = true; S.nombre = ''; S.etiqueta = ''; pintar(); $('etqEscrita').focus(); };
+  $('volverLista').onclick = function(){ S.noEsta = false; pintar(); };
+  $('cambiarPaca').onclick = function(){ S.etiqueta = ''; S.nombre = ''; pintar(); $('buscar').focus(); };
+  $('guardar').onclick = guardar;
+  $('otra').onclick = otra;
+  apiDatos(function(res){
+    mostrar('cargando', false);
+    if (!res || !res.ok) { texto('errorCarga', (res && res.mensaje) || 'No se pudieron cargar los datos.'); mostrar('errorCarga', true); return; }
+    D = res;
+    PLANA = [];
+    for (var g = 0; g < D.grupos.length; g++) for (var i = 0; i < D.grupos[g].n.length; i++)
+      PLANA.push({ e: D.grupos[g].e, n: D.grupos[g].n[i], k: sinTildes(D.grupos[g].n[i] + ' ' + D.grupos[g].e) });
+    texto('hFecha', 'Mister Pacas · ' + D.hoyTexto);
+    texto('ver', VERSION + (D.version ? ' · servidor ' + D.version : ''));
+    var v = leerLocal('vendedor');
+    S = nuevoEstado(D.vendedores.indexOf(v) > -1 ? v : '');
+    if (D.estaEn.indexOf('Saco') < 0) S.estaEn = '';
+    $('fecha').value = fechaHoy(); $('hora').value = horaAhora();
+    pintarUbicaciones();
+    mostrar('form', true);
+    pintar(); pintarNotas();
+  }, function(err){
+    mostrar('cargando', false);
+    texto('errorCarga', err.message + ' Recargue la página para intentar otra vez.');
+    mostrar('errorCarga', true);
+  });
+}
+arrancar();
+</script>
+</body>
+</html>
