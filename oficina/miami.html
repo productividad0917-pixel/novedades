@@ -82,7 +82,7 @@
   .resumen div{padding:3px 0}
   .art{background:var(--pa);border:1px solid var(--bo);border-radius:12px;padding:10px 12px;margin:8px 0}
   .art.con{border-color:var(--az);background:var(--az2)}
-  .art .nom{font-size:16px;margin-bottom:6px}
+  .art .nom{font-size:19px;font-weight:700;color:var(--az);line-height:1.25;margin-bottom:8px}
   .par{display:-webkit-box;display:flex}
   .par > div{flex:1}
   .par > div:first-child{margin-right:10px}
@@ -148,14 +148,14 @@
     <button type="button" class="btn pri ancho" id="otra">Contar otra zona</button>
   </div>
 
-  <footer>App de Oficina · Inventario Miami <span id="ver">1.1</span></footer>
+  <footer>App de Oficina · Inventario Miami <span id="ver">1.2</span></footer>
 </main>
 
 <script>
 /* ======================= CONFIGURACIÓN ======================= */
 // Dirección /exec del Apps Script de Pacas_Aperturadas (la MISMA de apertura.html).
 var API = 'https://script.google.com/macros/s/AKfycbwjrR41AYy9OGb3heLW4why2Hdm34zjsKxNNeScVxi0FBN0rwMmtcTKv-ioXLmTrmlBxg/exec';
-var VERSION = '1.1';
+var VERSION = '1.2';
 var DEMO = /[?&]demo=1/.test(location.search) || API.indexOf('/exec') < 0;
 
 /* ======================= ESTADO ======================= */
@@ -203,7 +203,7 @@ var demoIds = {};
 function datosDemo(){
   var hoy = new Date();
   return { ok: true, version: VERSION, hoyTexto: dos(hoy.getDate()) + '/' + dos(hoy.getMonth() + 1) + '/' + hoy.getFullYear(),
-    personas: ['Luis', 'Janio', 'Don Ricardo'], zonas: ['Bodega', 'Oficina'], estados: ['Prensada', 'Armada'],
+    personas: ['Luis', 'Janio', 'Don Ricardo', 'Christian'], zonas: ['Bodega', 'Oficina'], estados: ['Prensada', 'Armada'],
     grupos: [{ calidad: 'Boutique', articulos: ['Artículo de prueba Boutique - Miami'] },
              { calidad: 'Premium', articulos: ['Artículo de prueba Premium 1 - Miami', 'Artículo de prueba Premium 2 - Miami'] },
              { calidad: 'AAA', articulos: ['Artículo de prueba AAA - Miami'] }],
