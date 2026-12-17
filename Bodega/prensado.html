@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#1a3a63">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Prensado">
+<title>Prensado · Mister Pacas</title>
+<!--
+  MISTER PACAS · App de Bodega · pantalla de PRENSADO · versión 1.0 · 17/12/2026
+  Va en GitHub Pages: novedades/Bodega/prensado.html
+  Reemplaza al formulario "Registro de prensado". Guarda en la hoja oculta APP PRENSADO del archivo
+  Informes Operativos (Bodega.gs 1.1) y de ahí entra a REG PRENSADO como si fuera el formulario.
+  La hora de fin es la hora en que se toca Guardar (igual que en el formulario).
+  Para verla sin guardar nada: abrir con ?demo=1 al final de la dirección.
+  JavaScript clásico (sin funciones flecha ni plantillas) para que corra en teléfonos viejos.
+-->
+<style>
+  :root{--az:#1a3a63;--az2:#e8eef6;--bg:#f4f6f9;--pa:#fff;--tx:#1d2330;--mut:#6b7280;--bo:#e2e6ec;
+        --ve:#1e7d4f;--ve2:#e3f4ea;--am:#9a6700;--am2:#fff4d6;--ro:#b42318;--ro2:#fde8e6}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;background:var(--bg);color:var(--tx);
+       font-size:17px;line-height:1.35;-webkit-text-size-adjust:100%}
+  header{position:-webkit-sticky;position:sticky;top:0;z-index:5;background:var(--az);color:#fff;
+         padding:10px 14px;padding-top:calc(10px + env(safe-area-inset-top));display:flex;align-items:center}
+  header .t{flex:1;font-weight:700;font-size:17px}
+  header .s{font-size:13px;opacity:.85;font-weight:400;display:block}
+  header a{color:#fff;border:1px solid rgba(255,255,255,.55);border-radius:8px;padding:6px 10px;font-size:14px;text-decoration:none}
+  main{padding:12px 12px 120px;max-width:640px;margin:0 auto}
+  .hide{display:none !important}
+  h2{font-size:17px;margin:18px 0 8px}
+  h2 .n{display:inline-block;width:24px;height:24px;line-height:24px;text-align:center;border-radius:12px;background:var(--az);color:#fff;font-size:14px;margin-right:6px}
+  .mut{color:var(--mut);font-size:14px}
+  .rejilla{display:-webkit-box;display:flex;flex-wrap:wrap;margin:0 -4px}
+  .rejilla button{flex:1 1 44%;min-width:44%;margin:4px;border:1px solid var(--bo);background:var(--pa);border-radius:10px;
+          padding:14px 8px;font-size:16px;font-family:inherit;color:var(--tx);cursor:pointer;text-align:center}
+  .rejilla button small{display:block;color:var(--mut);font-size:12px;margin-top:2px}
+  .rejilla button.on{background:var(--az);color:#fff;border-color:var(--az)}
+  .rejilla button.on small{color:#dbe4f0}
+  .lista{border:1px solid var(--bo);border-radius:10px;margin:8px 0;max-height:300px;overflow-y:auto;-webkit-overflow-scrolling:touch;background:var(--pa)}
+  .lista button{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid var(--bo);background:var(--pa);
+          padding:13px 12px;font-size:16px;font-family:inherit;color:var(--tx);cursor:pointer}
+  .lista button:last-child{border-bottom:0}
+  .lista button.on{background:var(--az2);font-weight:700}
+  .lista .vacio{padding:12px;color:var(--mut);font-size:14px}
+  input[type=text],input[type=tel],input[type=search],input[type=time],textarea{width:100%;font-size:18px;padding:12px;border:1px solid var(--bo);border-radius:10px;
+          font-family:inherit;color:var(--tx);background:#fff;-webkit-appearance:none;appearance:none}
+  textarea{min-height:90px}
+  .dos{display:-webkit-box;display:flex}
+  .dos > div{flex:1}
+  .dos > div:first-child{margin-right:10px}
+  label.et{display:block;font-size:14px;color:var(--mut);margin:0 0 4px}
+  .btn{display:inline-block;border:1px solid var(--az);background:#fff;color:var(--az);border-radius:10px;padding:12px 16px;
+       font-size:16px;font-family:inherit;cursor:pointer;margin:6px 6px 0 0}
+  .btn.pri{background:var(--az);color:#fff}
+  .btn.ancho{display:block;width:100%;margin:10px 0 0;padding:16px;font-size:18px;font-weight:700}
+  .btn[disabled]{opacity:.55}
+  .contador{display:-webkit-box;display:flex;align-items:center;justify-content:center;margin:6px 0}
+  .contador button{width:56px;height:56px;border-radius:28px;border:1px solid var(--az);background:#fff;color:var(--az);font-size:28px;font-family:inherit}
+  .contador .n{font-size:40px;font-weight:700;min-width:100px;text-align:center}
+  .caja{background:var(--pa);border:1px solid var(--bo);border-radius:12px;padding:12px;margin:10px 0}
+  .ok{background:var(--ve2);border-color:#b8e0c8}
+  .av{background:var(--am2);border-color:#f0d58a}
+  .mal{background:var(--ro2);border-color:#f3b8b2;color:var(--ro)}
+  .cod{font-family:Menlo,Consolas,monospace;letter-spacing:1px;font-weight:700}
+  .codigo{font-size:15px;text-align:center;margin-top:4px}
+  .grande{font-size:26px;text-align:center;margin:6px 0 2px}
+  .elegida{display:-webkit-box;display:flex;align-items:center;background:var(--az2);border-radius:10px;padding:10px 12px;margin:8px 0}
+  .elegida b{flex:1}
+  .elegida button{border:0;background:none;color:var(--az);font-size:15px;font-family:inherit;text-decoration:underline}
+  pre.copy{white-space:pre-wrap;font-family:inherit;font-size:15px;background:#fff;border:1px solid var(--bo);border-radius:10px;padding:12px;margin:8px 0}
+  .demo{background:var(--am2);color:var(--am);font-size:13px;padding:8px 10px;border-radius:8px;margin-bottom:8px}
+  footer{color:var(--mut);font-size:12px;text-align:center;margin-top:24px}
+</style>
+</head>
+<body>
+<header>
+  <div class="t">🗜️ Prensado<span class="s" id="hFecha">Mister Pacas</span></div>
+  <a href="./">Bodega</a>
+</header>
+<main>
+  <div id="avisoDemo" class="demo hide">Modo prueba: nada de lo que registre aquí se guarda.</div>
+
+  <div id="cargando" class="caja">Cargando…</div>
+  <div id="errorCarga" class="caja mal hide"></div>
+
+  <!-- FORMULARIO -->
+  <div id="form" class="hide">
+    <h2><span class="n">1</span>¿Quiénes usaron la prensa?</h2>
+    <div class="rejilla" id="operadores"></div>
+    <div class="mut">Marque a todas las personas que usaron la prensa.</div>
+
+    <h2><span class="n">2</span>Hora de inicio</h2>
+    <button type="button" class="btn pri ancho" id="empece">▶️ Empecé a prensar ahora</button>
+    <div class="dos" style="margin-top:10px">
+      <div><label class="et" for="ini">O escriba la hora (24 horas)</label><input type="time" id="ini" autocomplete="off"></div>
+      <div><label class="et">Tiempo</label><div class="caja" id="tiempo" style="margin:0;padding:11px 12px">-</div></div>
+    </div>
+
+    <h2><span class="n">3</span>¿La paca tiene código?</h2>
+    <div class="rejilla" id="tieneCodigo"></div>
+    <div id="bloqueCodigo" class="hide">
+      <input type="text" id="codigo" placeholder="Ejemplo: AR-P-061126-03" maxlength="20" autocomplete="off" autocapitalize="characters" spellcheck="false">
+      <div class="mut">Cópielo tal como está en la paca, con los guiones. Si la etiqueta tiene dos códigos, escriba el de arriba.</div>
+      <div id="codigoInfo" class="caja hide"></div>
+    </div>
+
+    <h2><span class="n">4</span>¿Qué paca es?</h2>
+    <div id="pacaElegida" class="elegida hide"><b id="pacaTxt"></b><button type="button" id="cambiarPaca">Cambiar</button></div>
+    <div id="pacaBuscar">
+      <input type="search" id="buscar" placeholder="Buscar paca por nombre o etiqueta…" autocomplete="off">
+      <div class="lista" id="listaPacas"></div>
+      <button type="button" class="btn" id="noEsta">No está en la lista</button>
+    </div>
+    <div id="pacaEscrita" class="hide">
+      <label class="et" for="escrito">Escriba la etiqueta y el nombre tal como están en la paca</label>
+      <input type="text" id="escrito" maxlength="200" autocomplete="off">
+      <div class="mut">Sistemas la revisa y la agrega al catálogo de Zoho.</div>
+      <button type="button" class="btn" id="volverLista">Volver a la lista</button>
+    </div>
+
+    <h2><span class="n">5</span>Peso final (lb)</h2>
+    <input type="text" id="peso" inputmode="decimal" maxlength="6" placeholder="Ejemplo: 120,5" autocomplete="off">
+
+    <div id="bloqueMotivo" class="hide">
+      <h2><span class="n">!</span>Motivo del retraso</h2>
+      <div class="mut" id="motivoPor"></div>
+      <div class="rejilla" id="motivos"></div>
+      <input type="text" id="motivoOtro" class="hide" placeholder="¿Qué retrasó el trabajo?" maxlength="200" autocomplete="off">
+    </div>
+
+    <h2><span class="n">6</span>Observación · opcional</h2>
+    <textarea id="obs" maxlength="500" placeholder="Algo que se deba saber de esta paca."></textarea>
+
+    <div id="mensaje" class="caja mal hide"></div>
+    <button type="button" class="btn pri ancho" id="guardar">Guardar paca prensada</button>
+  </div>
+
+  <!-- LISTO -->
+  <div id="listo" class="hide">
+    <div class="caja ok">
+      <div style="text-align:center">✅ Paca prensada guardada</div>
+      <div class="grande" id="minutosListo"></div>
+      <div class="mut" style="text-align:center" id="avisoListo"></div>
+    </div>
+    <div id="bloqueCopy">
+      <div class="mut">Texto para el grupo de WhatsApp:</div>
+      <pre class="copy" id="copy"></pre>
+      <button type="button" class="btn pri" id="copiar">Copiar para WhatsApp</button>
+    </div>
+    <button type="button" class="btn pri ancho" id="otra">Registrar otra paca</button>
+  </div>
+
+  <footer>App de Bodega · Prensado <span id="ver">1.0</span></footer>
+</main>
+
+<script>
+/* ======================= CONFIGURACIÓN ======================= */
+// Dirección /exec del Apps Script de Informes Operativos (la misma de Armado y de la App Clasificación).
+var API = 'https://script.google.com/macros/s/AKfycbx6ibNUXadmgIeK5PiAVKWnvSx_kbxyQ6pVnmLjtnX-SBNyJ59x_WXKG5PFRV2OYEsUyw/exec';
+var VERSION = '1.0';
+var DEMO = /[?&]demo=1/.test(location.search) || API.indexOf('/exec') < 0;
+var FORMATO = /^(AR-[A-Z]-\d{6}-\d{2}|\d{10}(-[A-Z])?|S-\d{6}-\d{2}|[CSJ]-\d{10}(-[A-Z])?)$/; // el mismo del formulario
+
+/* ======================= ESTADO ======================= */
+var D = null, PLANA = [];
+var S = nuevoEstado([]);
+var guardando = false, revisado = '', reloj = null;
+
+function nuevoEstado(ops){ return { ops: ops, tiene: null, etiqueta: '', nombre: '', noEsta: false, motivo: '', motivoOtro: false, forzarMotivo: false, id: nuevoId() }; }
+function $(id){ return document.getElementById(id); }
+function mostrar(id, si){ var e = $(id); if (si) e.className = e.className.replace(/\s*\bhide\b/g, ''); else if (!/\bhide\b/.test(e.className)) e.className += ' hide'; }
+function texto(id, t){ var e = $(id); e.innerHTML = ''; e.appendChild(document.createTextNode(t)); }
+function nuevoId(){ return 'P' + Date.now().toString(36) + '-' + Math.floor(Math.random() * 1e8).toString(36); }
+function guardarLocal(k, v){ try { localStorage.setItem('bodega_prensado_' + k, v); } catch(e){} }
+function leerLocal(k){ try { return localStorage.getItem('bodega_prensado_' + k) || ''; } catch(e){ return ''; } }
+function sinTildes(t){ return String(t).toLowerCase().replace(/[áàä]/g,'a').replace(/[éèë]/g,'e').replace(/[íìï]/g,'i').replace(/[óòö]/g,'o').replace(/[úùü]/g,'u').replace(/ñ/g,'n'); }
+function dos(n){ return n < 10 ? '0' + n : String(n); }
+function horaAhora(){ var d = new Date(); return dos(d.getHours()) + ':' + dos(d.getMinutes()); }
+function hoyClave(){ var d = new Date(); return d.getFullYear() + '-' + dos(d.getMonth() + 1) + '-' + dos(d.getDate()); }
+function minutosDesde(hhmm){
+  var m = String(hhmm || '').match(/^(\d{1,2}):(\d{2})/); if (!m) return null;
+  var d = new Date(), a = Number(m[1]) * 60 + Number(m[2]), b = d.getHours() * 60 + d.getMinutes();
+  return b - a;
+}
+
+/* ======================= SERVIDOR ======================= */
+function jsonp(params, ok, fail){
+  var cb = 'cb_' + Date.now() + '_' + Math.floor(Math.random()*100000);
+  var s = document.createElement('script');
+  var t = setTimeout(function(){ limpiar(); fail(new Error('Tiempo agotado. Revise la señal y toque Guardar otra vez: no se va a duplicar.')); }, 45000);
+  function limpiar(){
+    clearTimeout(t);
+    try { delete window[cb]; } catch(e){ window[cb] = undefined; }
+    if (s.parentNode) s.parentNode.removeChild(s);
+  }
+  window[cb] = function(r){ limpiar(); ok(r); };
+  s.onerror = function(){ limpiar(); fail(new Error('No se pudo conectar con el servidor. Revise la señal.')); };
+  s.src = API + '?' + params + '&callback=' + cb + '&t=' + Date.now();
+  document.body.appendChild(s);
+}
+
+
+function apiDatos(ok, fail){
+  if (DEMO) { setTimeout(function(){ ok(datosDemo()); }, 300); return; }
+  jsonp('api=bodega_prensado_datos', ok, fail);
+}
+function apiGuardar(d, ok, fail){
+  if (DEMO) { setTimeout(function(){ ok(guardarDemo(d)); }, 500); return; }
+  jsonp('api=bodega_prensado_guardar&d=' + encodeURIComponent(JSON.stringify(d)), ok, fail);
+}
+
+/* ======================= MODO PRUEBA ======================= */
+var demoIds = {};
+function datosDemo(){
+  var hoy = new Date(), c = dos(hoy.getDate()) + dos(hoy.getMonth() + 1) + String(hoy.getFullYear()).slice(2);
+  var armados = {}; armados['AR-P-' + c + '-01'] = { e: 'Miami', n: 'Paca de prueba 1 - Miami' };
+  return { ok: true, version: VERSION, hoyTexto: dos(hoy.getDate()) + '/' + dos(hoy.getMonth() + 1) + '/' + hoy.getFullYear(), ahora: horaAhora(),
+    operadores: ['Don Ricardo (manager)', 'Ronald', 'Gabriel'], max: 25,
+    motivos: ['Falla de la prensa', 'Falta de material (zuncho, sacos)', 'Paca mal armada', 'Interrupción'],
+    grupos: [{ e: 'Miami', n: ['Paca de prueba 1 - Miami', 'Paca de prueba 2 - Miami'] }, { e: 'Circle Azul', n: ['Paca de prueba 3'] }, { e: 'Otra etiqueta', n: ['Paca de prueba sin etiqueta'] }],
+    armados: armados };
+}
+function guardarDemo(d){
+  var min = minutosDesde(d.ini);
+  if (min !== null && min < -2) return { ok: false, mensaje: 'La hora de inicio (' + d.ini + ') es después de la hora actual (' + horaAhora() + '). Revísela.' };
+  if (min < 0) min = 0;
+  if (min > D.max && !d.motivo) return { ok: false, pideMotivo: true, minutos: min, max: D.max, mensaje: 'Esta paca tomó ' + min + ' minutos (el máximo es ' + D.max + '). Elija el motivo del retraso.' };
+  var aviso = demoIds[d.id] ? 'Esta paca ya estaba guardada.' : 'Modo prueba: no se guardó nada.'; demoIds[d.id] = true;
+  return { ok: true, aviso: aviso, minutos: min, max: D.max, ini: d.ini, fin: horaAhora(),
+    copy: '🗜️ PRENSADO\n🏷️ ' + (d.codigo || 'Sin código') + '\n✍🏻 ' + d.etiqueta + ' 〰️ ' + (d.noEsta ? d.escrito : d.nombre) +
+      '\n👥 PRENSARON (' + d.ops.length + '): ' + d.ops.join(' & ').toUpperCase() + '\n⏱️ Inicio ' + d.ini + ' · Fin ' + horaAhora() + ' (envío)\n🟰 ' + min + 'min ' + (min <= D.max ? '✅' : '⛔') + ' (máximo ' + D.max + ')' +
+      '\n⚖️ Peso final: ' + d.peso + ' lb' + (d.motivo ? '\n⚠️ Motivo del retraso: ' + d.motivo : '') + (d.obs ? '\n\n🔎 ' + d.obs : '') };
+}
+
+/* ======================= PANTALLA ======================= */
+function botonesRejilla(cont, valores, esOn, alElegir){
+  var div = $(cont); div.innerHTML = '';
+  for (var i = 0; i < valores.length; i++) (function(v){
+    var b = document.createElement('button'); b.type = 'button';
+    b.className = esOn(v) ? 'on' : '';
+    b.appendChild(document.createTextNode(v));
+    b.onclick = function(){ alElegir(v); };
+    div.appendChild(b);
+  })(valores[i]);
+}
+
+function minutosEstimados(){ var m = minutosDesde($('ini').value); return m === null ? null : Math.max(0, m); }
+function necesitaMotivo(){ var m = minutosEstimados(); return S.forzarMotivo || (m !== null && m > D.max); }
+
+function pintarTiempo(){
+  var m = minutosDesde($('ini').value);
+  var t = $('tiempo');
+  if (m === null) { t.className = 'caja'; texto('tiempo', '-'); }
+  else if (m < -2) { t.className = 'caja mal'; texto('tiempo', 'La hora es después de ahora'); }
+  else { m = Math.max(0, m); t.className = 'caja ' + (m <= D.max ? 'ok' : 'av'); texto('tiempo', 'Lleva ' + m + ' min (máximo ' + D.max + ')'); }
+  t.style.margin = '0'; t.style.padding = '11px 12px';
+  var antes = !/\bhide\b/.test($('bloqueMotivo').className);
+  mostrar('bloqueMotivo', necesitaMotivo());
+  if (necesitaMotivo() && !antes) pintarMotivos();
+}
+
+function pintarMotivos(){
+  var m = minutosEstimados();
+  texto('motivoPor', m !== null ? 'Lleva ' + m + ' minutos y el máximo es ' + D.max + '.' : '');
+  botonesRejilla('motivos', D.motivos.concat(['Otro']), function(v){ return S.motivoOtro ? v === 'Otro' : v === S.motivo; }, function(v){
+    if (v === 'Otro') { S.motivoOtro = true; S.motivo = ''; } else { S.motivoOtro = false; S.motivo = v; }
+    pintarMotivos(); if (S.motivoOtro) $('motivoOtro').focus();
+  });
+  mostrar('motivoOtro', S.motivoOtro);
+}
+
+function infoCodigo(){
+  var c = $('codigo').value.toUpperCase().replace(/\s+/g, '');
+  var info = $('codigoInfo');
+  if (!c) { mostrar('codigoInfo', false); return; }
+  mostrar('codigoInfo', true);
+  if (!FORMATO.test(c)) { info.className = 'caja av'; texto('codigoInfo', 'Así no se ve un código. Ejemplos: AR-P-061126-03, 1211261430, 1211261430-A, S-121126-01, S-0311260848.'); return; }
+  var a = D.armados && D.armados[c];
+  if (a && a.n) {
+    info.className = 'caja ok'; texto('codigoInfo', 'Es la paca armada ' + a.e + ' 〰️ ' + a.n + '.');
+    if (!S.nombre && !S.noEsta && existe(a.e, a.n)) { S.etiqueta = a.e; S.nombre = a.n; pintar(); }
+  } else if (c.indexOf('AR-') === 0) { info.className = 'caja av'; texto('codigoInfo', 'No encuentro ese código en lo armado de las últimas dos semanas. Revíselo; si está bien, siga.'); }
+  else { info.className = 'caja ok'; texto('codigoInfo', 'Código con buen formato.'); }
+}
+
+function existe(e, n){ for (var i = 0; i < PLANA.length; i++) if (PLANA[i].e === e && PLANA[i].n === n) return true; return false; }
+
+function pintar(){
+  botonesRejilla('operadores', D.operadores, function(v){ return S.ops.indexOf(v) > -1; }, function(v){
+    var i = S.ops.indexOf(v); if (i > -1) S.ops.splice(i, 1); else S.ops.push(v);
+    guardarLocal('ops', S.ops.join('|')); pintar();
+  });
+  botonesRejilla('tieneCodigo', ['Sí', 'Sin código'], function(v){ return S.tiene === (v === 'Sí'); }, function(v){
+    S.tiene = v === 'Sí'; pintar(); if (S.tiene) $('codigo').focus();
+  });
+  mostrar('bloqueCodigo', S.tiene === true);
+  var hay = !!(S.nombre && !S.noEsta);
+  mostrar('pacaElegida', hay);
+  texto('pacaTxt', hay ? S.etiqueta + ' 〰️ ' + S.nombre : '');
+  mostrar('pacaBuscar', !hay && !S.noEsta);
+  mostrar('pacaEscrita', S.noEsta);
+  if (!hay && !S.noEsta) pintarLista();
+  pintarTiempo();
+  if (necesitaMotivo()) pintarMotivos();
+}
+
+function pintarLista(){
+  var q = sinTildes($('buscar').value.trim());
+  var div = $('listaPacas'); div.innerHTML = '';
+  var n = 0, MAX = 60;
+  for (var i = 0; i < PLANA.length && n < MAX; i++) (function(p){
+    if (q) { if (p.k.indexOf(q) < 0) return; } else if (p.e !== D.grupos[0].e) return;
+    n++;
+    var b = document.createElement('button'); b.type = 'button';
+    b.appendChild(document.createTextNode(p.n));
+    var s = document.createElement('small'); s.style.display = 'block'; s.style.color = '#6b7280'; s.style.fontSize = '13px';
+    s.appendChild(document.createTextNode(p.e)); b.appendChild(s);
+    b.onclick = function(){ S.etiqueta = p.e; S.nombre = p.n; S.noEsta = false; pintar(); };
+    div.appendChild(b);
+  })(PLANA[i]);
+  if (!n) { var v = document.createElement('div'); v.className = 'vacio'; v.appendChild(document.createTextNode('No hay pacas con ese nombre. Toque "No está en la lista" para escribirla.')); div.appendChild(v); }
+  else if (!q) { var h = document.createElement('div'); h.className = 'vacio'; h.appendChild(document.createTextNode('Arriba: ' + D.grupos[0].e + '. Escriba para buscar en todas las etiquetas.')); div.insertBefore(h, div.firstChild); }
+}
+
+function avisar(txt, tipo){
+  if (!txt) { mostrar('mensaje', false); return; }
+  var m = $('mensaje'); m.className = 'caja ' + (tipo || 'mal'); texto('mensaje', txt);
+}
+
+function reunir(){
+  var d = {
+    id: S.id, ops: S.ops.slice(), tieneCodigo: S.tiene === true, codigo: S.tiene ? $('codigo').value.toUpperCase().replace(/\s+/g, '') : '',
+    etiqueta: S.noEsta ? 'Otra etiqueta' : S.etiqueta, nombre: S.noEsta ? '' : S.nombre, noEsta: S.noEsta, escrito: $('escrito').value.trim(),
+    ini: $('ini').value, peso: $('peso').value.trim().replace(',', '.'),
+    motivo: necesitaMotivo() ? (S.motivoOtro ? $('motivoOtro').value.trim() : S.motivo) : '', obs: $('obs').value.trim()
+  };
+  var falta = '', m = minutosDesde(d.ini);
+  if (!d.ops.length) falta = 'Marque quiénes usaron la prensa.';
+  else if (!/^\d{1,2}:\d{2}$/.test(d.ini)) falta = 'Ponga la hora de inicio: toque "Empecé a prensar ahora" o escríbala.';
+  else if (m < -2) falta = 'La hora de inicio es después de la hora actual. Revísela.';
+  else if (S.tiene === null) falta = 'Diga si la paca tiene código.';
+  else if (S.tiene && !FORMATO.test(d.codigo)) falta = 'El código no tiene el formato correcto. Ejemplos: AR-P-061126-03, 1211261430, S-121126-01.';
+  else if (!d.nombre && !(d.noEsta && d.escrito)) falta = 'Elija la paca, o escríbala si no está en la lista.';
+  else if (!/^\d{1,4}(\.\d{1,2})?$/.test(d.peso) || Number(d.peso) <= 0) falta = 'Escriba el peso final en libras, por ejemplo 120 o 120,5.';
+  else if (necesitaMotivo() && !d.motivo) falta = 'Elija el motivo del retraso.';
+  return { d: d, falta: falta, m: m };
+}
+
+function guardar(){
+  if (guardando) return;
+  var r = reunir();
+  if (r.falta) { avisar(r.falta); return; }
+  var raro = r.m !== null && r.m > 180 ? 'Lleva ' + r.m + ' minutos. ¿La hora de inicio está bien?' : '';
+  if (raro && revisado !== raro) { revisado = raro; avisar(raro + ' Si está bien, toque Guardar otra vez.', 'av'); return; }
+  guardando = true; $('guardar').disabled = true; texto('guardar', 'Guardando…'); avisar('');
+  apiGuardar(r.d, function(res){
+    guardando = false; $('guardar').disabled = false; texto('guardar', 'Guardar paca prensada');
+    if (!res || !res.ok) {
+      if (res && res.pideMotivo) { S.forzarMotivo = true; pintar(); $('bloqueMotivo').scrollIntoView(); }
+      avisar((res && res.mensaje) || 'No se pudo guardar.');
+      return;
+    }
+    guardarLocal('ini', '');
+    texto('minutosListo', res.minutos === '' || res.minutos === undefined ? '' : res.minutos + ' min ' + (res.minutos <= res.max ? '✅' : '⛔'));
+    texto('avisoListo', res.aviso || '');
+    texto('copy', res.copy || '');
+    mostrar('bloqueCopy', !!res.copy);
+    mostrar('form', false); mostrar('listo', true);
+    window.scrollTo(0, 0);
+  }, function(err){
+    guardando = false; $('guardar').disabled = false; texto('guardar', 'Guardar paca prensada');
+    avisar(err.message);
+  });
+}
+
+function copiar(){
+  var txt = $('copy').textContent;
+  function viejo(){
+    var ta = document.createElement('textarea'); ta.value = txt; ta.style.position = 'fixed'; ta.style.top = '-1000px';
+    document.body.appendChild(ta); ta.focus(); ta.select();
+    try { document.execCommand('copy'); $('copiar').innerHTML = 'Copiado ✓'; } catch(e){ $('copiar').innerHTML = 'Mantenga oprimido el texto para copiarlo'; }
+    document.body.removeChild(ta);
+  }
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(function(){ $('copiar').innerHTML = 'Copiado ✓'; }, viejo);
+  else viejo();
+}
+
+
+function otra(){
+  revisado = '';
+  S = nuevoEstado(S.ops);
+  $('ini').value = ''; $('codigo').value = ''; $('escrito').value = ''; $('peso').value = ''; $('obs').value = ''; $('buscar').value = ''; $('motivoOtro').value = '';
+  mostrar('codigoInfo', false); texto('copiar', 'Copiar para WhatsApp');
+  mostrar('listo', false); mostrar('form', true); avisar('');
+  pintar(); window.scrollTo(0, 0);
+}
+
+/* ======================= ARRANQUE ======================= */
+function arrancar(){
+  mostrar('avisoDemo', DEMO);
+  $('empece').onclick = function(){ $('ini').value = horaAhora(); guardarLocal('ini', hoyClave() + ' ' + $('ini').value); pintarTiempo(); };
+  $('ini').onchange = $('ini').oninput = function(){ guardarLocal('ini', $('ini').value ? hoyClave() + ' ' + $('ini').value : ''); pintarTiempo(); };
+  $('codigo').oninput = infoCodigo;
+  $('buscar').oninput = pintarLista;
+  $('noEsta').onclick = function(){ S.noEsta = true; S.nombre = ''; S.etiqueta = ''; pintar(); $('escrito').focus(); };
+  $('volverLista').onclick = function(){ S.noEsta = false; pintar(); };
+  $('cambiarPaca').onclick = function(){ S.etiqueta = ''; S.nombre = ''; pintar(); $('buscar').focus(); };
+  $('guardar').onclick = guardar;
+  $('copiar').onclick = copiar;
+  $('otra').onclick = otra;
+  apiDatos(function(res){
+    mostrar('cargando', false);
+    if (!res || !res.ok) { texto('errorCarga', (res && res.mensaje) || 'No se pudieron cargar los datos.'); mostrar('errorCarga', true); return; }
+    D = res;
+    PLANA = [];
+    for (var g = 0; g < D.grupos.length; g++) for (var i = 0; i < D.grupos[g].n.length; i++)
+      PLANA.push({ e: D.grupos[g].e, n: D.grupos[g].n[i], k: sinTildes(D.grupos[g].n[i] + ' ' + D.grupos[g].e) });
+    texto('hFecha', 'Mister Pacas · ' + D.hoyTexto);
+    texto('ver', VERSION + (D.version ? ' · servidor ' + D.version : ''));
+    var guardados = leerLocal('ops').split('|'), ops = [];
+    for (var j = 0; j < guardados.length; j++) if (D.operadores.indexOf(guardados[j]) > -1) ops.push(guardados[j]);
+    S = nuevoEstado(ops);
+    // Si tocó "Empecé" hoy y no ha guardado, la hora sigue ahí aunque haya cerrado la página.
+    var ini = leerLocal('ini').split(' ');
+    if (ini.length === 2 && ini[0] === hoyClave()) $('ini').value = ini[1];
+    mostrar('form', true);
+    pintar();
+    reloj = setInterval(pintarTiempo, 30000);
+  }, function(err){
+    mostrar('cargando', false);
+    texto('errorCarga', err.message + ' Recargue la página para intentar otra vez.');
+    mostrar('errorCarga', true);
+  });
+}
+arrancar();
+</script>
+</body>
+</html>
