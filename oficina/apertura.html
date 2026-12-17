@@ -142,6 +142,11 @@
     <h2><span class="n">9</span>¿Dónde está?</h2>
     <label class="et">Está en</label>
     <div class="rejilla tres" id="estaEn"></div>
+    <div id="bloqueMitad" class="caja hide">
+      <label class="et">Media paca: ¿qué mitad es?</label>
+      <div class="rejilla" id="mitades"></div>
+      <div class="mut" id="mitadInfo"></div>
+    </div>
     <label class="et" for="ubicacion" style="margin-top:8px">Ubicación</label>
     <select id="ubicacion"></select>
 
@@ -165,14 +170,14 @@
     <button type="button" class="btn pri ancho" id="otra">Registrar otra paca</button>
   </div>
 
-  <footer>App de Oficina · Apertura <span id="ver">1.1</span></footer>
+  <footer>App de Oficina · Apertura <span id="ver">1.2</span></footer>
 </main>
 
 <script>
 /* ======================= CONFIGURACIÓN ======================= */
 // Dirección /exec del Apps Script de Pacas_Aperturadas (implementación "App de Oficina").
 var API = 'https://script.google.com/macros/s/AKfycbwjrR41AYy9OGb3heLW4why2Hdm34zjsKxNNeScVxi0FBN0rwMmtcTKv-ioXLmTrmlBxg/exec';
-var VERSION = '1.1';
+var VERSION = '1.2';
 var DEMO = /[?&]demo=1/.test(location.search) || API.indexOf('/exec') < 0;
 var NOTAS = ['Olor', 'Color', 'Variedad', 'Marcas', 'Calidad'];
 
@@ -181,7 +186,7 @@ var D = null, PLANA = [];
 var S = nuevoEstado('');
 var guardando = false, confirmado = '';
 
-function nuevoEstado(vend){ return { vendedor: vend, etiqueta: '', nombre: '', noEsta: false, estado: '', estaEn: 'Saco', cal: [null, null, null, null, null], liveTocado: false, id: nuevoId() }; }
+function nuevoEstado(vend){ return { vendedor: vend, etiqueta: '', nombre: '', noEsta: false, estado: '', estaEn: 'Saco', mitad: '', cal: [null, null, null, null, null], liveTocado: false, id: nuevoId() }; }
 function $(id){ return document.getElementById(id); }
 function mostrar(id, si){ var e = $(id); if (si) e.className = e.className.replace(/\s*\bhide\b/g, ''); else if (!/\bhide\b/.test(e.className)) e.className += ' hide'; }
 function texto(id, t){ var e = $(id); e.innerHTML = ''; e.appendChild(document.createTextNode(t)); }
@@ -234,7 +239,7 @@ function datosDemo(){
   var hoy = new Date();
   return { ok: true, version: VERSION, hoyTexto: dos(hoy.getDate()) + '/' + dos(hoy.getMonth() + 1) + '/' + hoy.getFullYear(),
     grupos: [{ e: 'Miami', n: ['Paca de prueba 1 - Miami', 'Paca de prueba 2 - Miami'] }, { e: 'Buho', n: ['Paca de prueba 3 Búho'] }, { e: 'Sasama', n: ['Paca de prueba 4 Sasama'] }],
-    estados: ['Vendido', 'Clasificacion', 'Apartado', 'Mostrando', 'Proceso de Compra', 'Revisar', 'No encontrada'],
+    estados: ['Mostrando', 'Revisar'], medias: ['1211261548-A', '1211261548-B', '1111262140-B', '0210261307-A'],
     vendedores: ['Christian', 'Martha', 'Janio'], prefijos: { Christian: 'C', Martha: 'S', Janio: 'J' },
     estaEn: ['Media', 'Paca', 'Saco'], ubicaciones: ['Oficina', 'Bodega', 'Oficina - Planta Baja Sala', 'Oficina - Cuarto Martha'] };
 }
@@ -304,8 +309,50 @@ function actualizarLive(){
   else if (S.liveTocado && sug && $('codLive').value.toUpperCase() !== sug) texto('codLiveAyuda', 'Lo cambió a mano. El que se arma solo sería ' + sug + '.');
   else texto('codLiveAyuda', 'Se arma solo: letra de ' + S.vendedor + ' (' + p + ') y la fecha y hora de apertura. Cámbielo solo si no es así.');
 }
+// 1.2: media paca. Propone la mitad A o B mirando los códigos -A / -B que ya hay en PACAS APERTURADAS.
+function baseCodigo(){
+  var c = $('codigo').value.replace(/\s+/g, '').toUpperCase().replace(/-[AB]$/, '');
+  return /^\d{9}$/.test(c) ? '0' + c : c;
+}
+function mitadesHechas(base){
+  var m = (D && D.medias) || [];
+  return { A: m.indexOf(base + '-A') > -1, B: m.indexOf(base + '-B') > -1 };
+}
+function mitadPropuesta(base){ var h = mitadesHechas(base); return (h.A && !h.B) ? 'B' : 'A'; }
+function mitadElegida(){
+  if (S.mitad) return S.mitad;
+  var m = $('codigo').value.replace(/\s+/g, '').toUpperCase().match(/-([AB])$/);
+  return m ? m[1] : mitadPropuesta(baseCodigo());
+}
+function codigoFinal(){
+  var c = $('codigo').value.replace(/\s+/g, '');
+  if (S.estaEn !== 'Media' || !c) return c;
+  return baseCodigo() + '-' + mitadElegida();
+}
+function pintarMitad(){
+  var media = S.estaEn === 'Media';
+  mostrar('bloqueMitad', media);
+  if (!media) return;
+  var base = baseCodigo(), h = base ? mitadesHechas(base) : { A: false, B: false };
+  var div = $('mitades'); div.innerHTML = '';
+  ['A', 'B'].forEach(function(x){
+    var b = document.createElement('button'); b.type = 'button';
+    if (base && mitadElegida() === x) b.className = 'on';
+    b.appendChild(document.createTextNode('Mitad ' + x));
+    if (h[x]) { var sm = document.createElement('small'); sm.appendChild(document.createTextNode('ya registrada')); b.appendChild(sm); }
+    b.onclick = function(){ S.mitad = x; pintarMitad(); };
+    div.appendChild(b);
+  });
+  if (!base) { texto('mitadInfo', 'Escriba el código de la paca (paso 4) y aquí le propongo si es la mitad A o la B.'); return; }
+  var por = h.A && h.B ? 'Las dos mitades de este código ya están registradas. Revise el código antes de guardar.'
+    : h.A ? 'La mitad A ya está registrada, por eso le propongo la B.'
+    : h.B ? 'La mitad B ya está registrada, por eso le propongo la A.'
+    : 'Ninguna mitad de este código está registrada, por eso le propongo la A.';
+  texto('mitadInfo', 'Código que se guarda: ' + codigoFinal() + '. ' + por);
+}
 function infoCodigo(){
   var c = $('codigo').value.replace(/\s+/g, '');
+  pintarMitad();
   if (!c || /^\d{10}(-[A-Za-z])?$/.test(c)) { mostrar('codigoInfo', false); return; }
   mostrar('codigoInfo', true);
   texto('codigoInfo', 'Los códigos de paca suelen tener 10 números (ejemplo 1612261921). Revíselo; si está bien, siga.');
@@ -315,13 +362,14 @@ function pintar(){
     S.vendedor = v; guardarLocal('vendedor', v); pintar();
   });
   botonesRejilla('estados', D.estados, function(v){ return S.estado === v; }, function(v){ S.estado = v; pintar(); });
-  botonesRejilla('estaEn', D.estaEn, function(v){ return S.estaEn === v; }, function(v){ S.estaEn = v; pintar(); });
+  botonesRejilla('estaEn', D.estaEn, function(v){ return S.estaEn === v; }, function(v){ S.estaEn = v; S.mitad = ''; pintar(); });
   var hay = !!(S.nombre && !S.noEsta);
   mostrar('pacaElegida', hay);
   texto('pacaTxt', hay ? S.etiqueta + ' 〰️ ' + S.nombre : '');
   mostrar('pacaBuscar', !hay && !S.noEsta);
   mostrar('pacaEscrita', S.noEsta);
   if (!hay && !S.noEsta) pintarLista();
+  pintarMitad();
   actualizarLive();
 }
 function pintarLista(){
@@ -357,7 +405,7 @@ function reunir(){
   var d = {
     id: S.id, vendedor: S.vendedor, fecha: $('fecha').value, hora: $('hora').value, tzMin: new Date().getTimezoneOffset(),
     etiqueta: S.noEsta ? $('etqEscrita').value.trim() : S.etiqueta, nombre: S.noEsta ? $('nomEscrito').value.trim() : S.nombre, noEsta: S.noEsta,
-    codigo: $('codigo').value.replace(/\s+/g, ''), codLive: $('codLive').value.replace(/\s+/g, '').toUpperCase(),
+    codigo: codigoFinal(), codLive: $('codLive').value.replace(/\s+/g, '').toUpperCase(),
     estado: S.estado, estaEn: S.estaEn, ubicacion: $('ubicacion').value, calificacion: S.cal.slice(), observacion: $('obs').value.trim()
   };
   var falta = '';
