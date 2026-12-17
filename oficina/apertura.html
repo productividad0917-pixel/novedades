@@ -34,6 +34,7 @@
   h2{font-size:17px;margin:18px 0 8px}
   h2 .n{display:inline-block;width:24px;height:24px;line-height:24px;text-align:center;border-radius:12px;background:var(--az);color:#fff;font-size:14px;margin-right:6px}
   .mut{color:var(--mut);font-size:14px}
+  pre.copy{white-space:pre-wrap;font-family:inherit;font-size:15px;background:#fff;border:1px solid var(--bo);border-radius:10px;padding:12px;margin:8px 0}
   .rejilla{display:-webkit-box;display:flex;flex-wrap:wrap;margin:0 -4px}
   .rejilla button{flex:1 1 44%;min-width:44%;margin:4px;border:1px solid var(--bo);background:var(--pa);border-radius:10px;
           padding:14px 8px;font-size:16px;font-family:inherit;color:var(--tx);cursor:pointer;text-align:center}
@@ -156,17 +157,22 @@
       <div class="resumen mut" id="listoResumen"></div>
       <div class="mut" style="text-align:center;margin-top:6px" id="avisoListo"></div>
     </div>
+    <div id="bloqueCopy">
+      <div class="mut">Texto para el grupo de WhatsApp:</div>
+      <pre class="copy" id="copy"></pre>
+      <button type="button" class="btn pri" id="copiar">Copiar para WhatsApp</button>
+    </div>
     <button type="button" class="btn pri ancho" id="otra">Registrar otra paca</button>
   </div>
 
-  <footer>App de Oficina · Apertura <span id="ver">1.0</span></footer>
+  <footer>App de Oficina · Apertura <span id="ver">1.1</span></footer>
 </main>
 
 <script>
 /* ======================= CONFIGURACIÓN ======================= */
 // Dirección /exec del Apps Script de Pacas_Aperturadas (implementación "App de Oficina").
 var API = 'https://script.google.com/macros/s/AKfycbwjrR41AYy9OGb3heLW4why2Hdm34zjsKxNNeScVxi0FBN0rwMmtcTKv-ioXLmTrmlBxg/exec';
-var VERSION = '1.0';
+var VERSION = '1.1';
 var DEMO = /[?&]demo=1/.test(location.search) || API.indexOf('/exec') < 0;
 var NOTAS = ['Olor', 'Color', 'Variedad', 'Marcas', 'Calidad'];
 
@@ -238,8 +244,24 @@ function guardarDemo(d){
   demoLive[d.codLive] = true;
   var res = { ok: true, fila: 151, codigo: d.codigo, codLive: d.codLive, etiqueta: d.etiqueta, nombre: d.nombre, estado: d.estado,
     nuevo: d.noEsta ? 'nombre escrito a mano' : '', avisos: ['Modo prueba: no se guardó nada.'], version: VERSION };
+  res.copy = textoDemo(d, res.nuevo);
   demoIds[d.id] = res;
   return res;
+}
+
+// En modo prueba el texto se arma aquí, igual que lo arma el servidor (ofTextoApertura_)
+function textoDemo(d, nuevo){
+  var f = d.fecha.split('-'), suma = 0, cal = [];
+  for (var i = 0; i < NOTAS.length; i++) { suma += d.calificacion[i]; cal.push(NOTAS[i] + ' ' + d.calificacion[i]); }
+  var L = ['📆 ' + Number(f[2]) + '/' + MESES[Number(f[1]) - 1] + '/' + f[0], '📝 APERTURA DE PACA', '🏷️ ' + d.codigo,
+    '🎥 Código liveseller: ' + d.codLive, '✍🏻 ' + d.etiqueta + ' 〰️ ' + d.nombre, '👤 ' + d.vendedor.toUpperCase(),
+    '⏰ Abierta a las ' + d.hora, '📌 Estado: ' + d.estado];
+  var donde = []; if (d.estaEn) donde.push(d.estaEn); if (d.ubicacion) donde.push(d.ubicacion);
+  if (donde.length) L.push('📍 ' + donde.join(' · '));
+  L.push('⭐ ' + cal.join(' · '), '🟰 Promedio ' + String(Math.round(suma / NOTAS.length * 10) / 10).replace('.', ','));
+  if (nuevo) L.push('⚠️ Paca escrita a mano (' + nuevo + '): queda para revisar');
+  if (d.observacion) L.push('', '🔎 ' + d.observacion);
+  return L.join('\n');
 }
 
 /* ======================= PANTALLA ======================= */
@@ -371,6 +393,7 @@ function guardar(){
     for (var i = 0; i < lineas.length; i++) { var dv = document.createElement('div'); dv.appendChild(document.createTextNode(lineas[i])); cont.appendChild(dv); }
     var av = (res.aviso ? [res.aviso] : []).concat(res.avisos || []);
     texto('avisoListo', av.join(' '));
+    mostrarCopy(res.copy);
     mostrar('form', false); mostrar('listo', true);
     window.scrollTo(0, 0);
   }, function(err){
@@ -381,12 +404,30 @@ function guardar(){
 function otra(){
   confirmado = '';
   S = nuevoEstado(S.vendedor);
+  texto('copiar', 'Copiar para WhatsApp');
   $('fecha').value = fechaHoy(); $('hora').value = horaAhora();
   $('codigo').value = ''; $('codLive').value = ''; $('obs').value = ''; $('buscar').value = ''; $('etqEscrita').value = ''; $('nomEscrito').value = '';
   pintarUbicaciones(); mostrar('codigoInfo', false);
   mostrar('listo', false); mostrar('form', true); avisar('');
   pintar(); pintarNotas(); window.scrollTo(0, 0);
 }
+
+function copiar(){
+  var txt = $('copy').textContent;
+  function viejo(){
+    var ta = document.createElement('textarea'); ta.value = txt; ta.style.position = 'fixed'; ta.style.top = '-1000px';
+    document.body.appendChild(ta); ta.focus(); ta.select();
+    try { document.execCommand('copy'); texto('copiar', 'Copiado ✓'); } catch(e){ texto('copiar', 'Mantenga oprimido el texto para copiarlo'); }
+    document.body.removeChild(ta);
+  }
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(function(){ texto('copiar', 'Copiado ✓'); }, viejo);
+  else viejo();
+}
+function mostrarCopy(t){
+  texto('copy', t || ''); texto('copiar', 'Copiar para WhatsApp');
+  mostrar('bloqueCopy', !!t);
+}
+var MESES = ['ENERO', 'FEBRERO', 'MARZO', 'ABRIL', 'MAYO', 'JUNIO', 'JULIO', 'AGOSTO', 'SEPTIEMBRE', 'OCTUBRE', 'NOVIEMBRE', 'DICIEMBRE'];
 
 /* ======================= ARRANQUE ======================= */
 function arrancar(){
@@ -402,6 +443,7 @@ function arrancar(){
   $('cambiarPaca').onclick = function(){ S.etiqueta = ''; S.nombre = ''; pintar(); $('buscar').focus(); };
   $('guardar').onclick = guardar;
   $('otra').onclick = otra;
+  $('copiar').onclick = copiar;
   apiDatos(function(res){
     mostrar('cargando', false);
     if (!res || !res.ok) { texto('errorCarga', (res && res.mensaje) || 'No se pudieron cargar los datos.'); mostrar('errorCarga', true); return; }
