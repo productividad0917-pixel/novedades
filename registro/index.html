@@ -152,7 +152,7 @@
   <section id="pMenu" class="hide">
     <div id="menuAviso"></div>
     <button class="grande pri" onclick="flujoRegistrar()"><b>🏷️ Registrar pacas</b><span>Cada paca recibe su código PR- y su etiqueta</span></button>
-    <button class="grande" onclick="irBuscar()"><b>🔎 Buscar o volver a imprimir</b><span>Por código PR- o por nombre</span></button>
+    <button class="grande" onclick="irBuscar()"><b>🔎 Buscar o volver a imprimir</b><span>Por código PR-, código de apertura, código del en vivo o nombre</span></button>
     <h2>Lo que registré hoy</h2>
     <div id="hoy"><p class="mut">Cargando…</p></div>
     <p class="mut" id="copiado"></p>
@@ -170,7 +170,7 @@
   <!-- 4. BUSCAR -->
   <section id="pBuscar" class="hide">
     <h2>Buscar o volver a imprimir</h2>
-    <input type="text" id="inBuscar" placeholder="PR-00012, 12, o palabras del artículo" autocomplete="off" onkeyup="if(event.keyCode===13)buscar()">
+    <input type="text" id="inBuscar" placeholder="PR-00012, 2910261720, S-2910261720 o palabras" autocomplete="off" onkeyup="if(event.keyCode===13)buscar()">
     <div class="fila" style="margin-top:6px"><button class="btn pri" onclick="buscar()">Buscar</button><button class="btn" onclick="irMenu()">Volver</button></div>
     <label class="check"><input type="checkbox" id="conQr2" checked onchange="guardarLocal('rp_qr', this.checked ? '1' : '0')"> Imprimir con QR</label>
     <div id="bRes"></div>
@@ -185,7 +185,7 @@
 // ===================== CONEXIÓN CON EL APPS SCRIPT =====================
 // Único dato que hay que cambiar: la dirección /exec del Apps Script (la MISMA de la Toma física).
 var API = 'https://script.google.com/macros/s/AKfycbxbG51foZgJ69bDHuOMQqaRTiYBmQkM91k1gqymB5qS0cRHbezuYkwcfUWcbBvkLPX-Ug/exec';
-var VERSION_APP = 'registro-1.1';
+var VERSION_APP = 'registro-1.2';
 var ESPERA_MS = 60000;
 var QR_URL = 'https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js';
 var QR_SRI = 'sha384-8FWZA6BGMXhsfO+BLtrJK0We6gg5o1JyO8xQm6peWDEUs17ACA5ziE/NIAkl9z2k';
@@ -365,7 +365,7 @@ function elegirQuien(i){
   $('subtitulo').textContent = YO;
   irMenu(true);
 }
-function salir(){ YO = ''; CAT = null; $('subtitulo').textContent = 'Mister Pacas'; pagina('pQuien'); }
+function salir(){ YO = ''; CAT = null; $('copiado').textContent = ''; $('subtitulo').textContent = 'Mister Pacas'; pagina('pQuien'); }
 
 // ===================== 2. MENÚ =====================
 function irMenu(recargar){
@@ -395,7 +395,7 @@ function pintarRegistros(donde, l, vacio){
     var x = l[i]; VISTOS[x.p] = x;
     var mal = ['EN CASA', 'ABIERTA'].indexOf(String(x.s).toUpperCase()) < 0;
     h += '<div class="lin"><div class="q"><b><span class="cod">' + esc(x.p) + '</span> · ' + esc(x.m) + '</b><small>' + esc(x.e) + ' · ' + esc(x.c) +
-      (x.a ? ' · apertura <span class="cod">' + esc(x.a) + '</span>' : '') + ' · ' + esc(x.l) + ' · ' + esc(x.f) + ' · ' + esc(x.q) + '</small>' +
+      (x.a ? ' · apertura <span class="cod">' + esc(x.a) + '</span>' + (vivoDe(x.a) ? ' · en vivo <span class="cod">' + esc(vivoDe(x.a)) + '</span>' : '') : '') + ' · ' + esc(x.l) + ' · ' + esc(x.f) + ' · ' + esc(x.q) + '</small>' +
       (mal ? '<small><span class="chip am">' + esc(x.s) + '</span></small>' : '') + '</div>' +
       '<div class="c"><button class="btn" style="margin:0" onclick="imprimirUno(\'' + esc(x.p) + '\',\'' + donde + '\')">🖨️</button></div></div>';
   }
@@ -404,10 +404,11 @@ function pintarRegistros(donde, l, vacio){
 function imprimirUno(p, donde){ imprimir([VISTOS[p]], donde === 'bRes' ? $('conQr2').checked : conQr()); }
 
 // ===================== 3. REGISTRAR =====================
-function flujoRegistrar(repetir){
+function flujoRegistrar(repetir, pre){
   if (!CAT) { alert('Todavía se está cargando la lista de artículos. Espere un momento.'); return; }
-  if (repetir === true && PASO.modelo) return pasoCantidad();
-  PASO = {};
+  if (repetir === true && PASO.modelo && PASO.como === 'Sellada') return pasoCantidad();
+  if (repetir === true && PASO.lugar && PASO.como) { PASO.pre = null; PASO.ape = ''; PASO.pa = null; return pasoCodigo(); }
+  PASO = { pre: pre || null };
   var h = arriba('¿Dónde se va a guardar?') + '<div class="rejilla">', L = CAT.lugares || [], ultimo = leerLocal('rp_lugar');
   for (var i = 0; i < L.length; i++) h += '<button class="' + (L[i].lugar === ultimo ? 'on' : '') + '" onclick="escogerLugar(' + i + ')">' + esc(L[i].lugar) + '<small>' + esc(L[i].zona) + '</small></button>';
   abrirHoja(h + '</div>');
@@ -418,18 +419,140 @@ function escogerLugar(i){
   pasoComo();
 }
 function pasoComo(){
-  var h = arriba('¿Cómo está la paca?', 'flujoRegistrar()') + '<p class="mut">' + esc(PASO.lugar) + '</p>';
-  for (var i = 0; i < COMO.length; i++) h += '<button class="grande' + (i === 0 ? ' pri' : '') + '" onclick="escogerComo(' + i + ')"><b>' + COMO[i].t + '</b><span>' + COMO[i].s + '</span></button>';
+  var h = arriba('¿Cómo está la paca?', 'flujoRegistrar(false, PASO.pre)') + '<p class="mut">' + esc(PASO.lugar) + '</p>';
+  if (PASO.pre) h += '<div class="caja">' + cajaPA(PASO.pre) + '</div>';
+  for (var i = 0; i < COMO.length; i++) if (!(PASO.pre && COMO[i].v === 'Sellada')) h += '<button class="grande' + (i === 0 ? ' pri' : '') + '" onclick="escogerComo(' + i + ')"><b>' + COMO[i].t + '</b><span>' + COMO[i].s + '</span></button>';
   abrirHoja(h);
 }
 function escogerComo(i){
   PASO.como = COMO[i].v; PASO.fmt = COMO[i].fmt;
   PASO.alEscoger = function(m){ PASO.modelo = m.m; PASO.etq = m.e; pasoCantidad(); };
-  pasoEtiqueta('¿Qué artículo es?', 'pasoComo()');
+  PASO.ape = ''; PASO.pa = null;
+  if (PASO.como === 'Sellada') return pasoEtiqueta('¿Qué artículo es?', 'pasoComo()');
+  if (PASO.pre) return elegirPA(PASO.pre);
+  pasoCodigo();
+}
+
+// ----- Abierta o media: primero el código de PACAS APERTURADAS -----
+function pasoCodigo(){
+  var h = arriba(PASO.como === 'Media' ? 'Media paca' : 'Abierta entera', 'pasoComo()') +
+    '<p>Código de la paca: el de apertura (10 números) o el del en vivo (ej. S-2910261720):</p>' +
+    '<input type="text" id="inApe" autocapitalize="characters" autocomplete="off" class="cod" maxlength="24" placeholder="Ej. 2910261720 o S-2910261720" onkeyup="if(event.keyCode===13)leerApertura()">' +
+    '<div class="fila" style="margin-top:6px"><button class="btn pri" onclick="leerApertura()">Buscar código</button>' +
+    '<button class="btn" onclick="sinApertura()">No tiene código</button></div><div id="apeRes" style="margin-top:12px"></div>';
+  abrirHoja(h);
+  setTimeout(function(){ var el = $('inApe'); if (el) el.focus(); }, 250);
+}
+function leerApertura(){
+  var q = normApe($('inApe').value), r = $('apeRes');
+  if (!q) return;
+  var l = buscarPA(q);
+  if (l.length === 1) return elegirPA(l[0], q);
+  if (l.length > 1) {
+    var h = '<p>Encontré ' + l.length + ' en PACAS APERTURADAS. ¿Cuál es?</p><div class="lista">';
+    for (var i = 0; i < l.length; i++) h += '<button onclick="elegirPA(PASO.lista[' + i + '])">' + esc(l[i].n) + '<small>' + esc(datosPA(l[i])) + '</small></button>';
+    PASO.lista = l;
+    r.innerHTML = h + '</div>';
+    return;
+  }
+  var c = limpiarCodigo(q);
+  var mitad = /-(A|B)$/.exec(q);
+  if (c.length !== 10 || !codigoPosible(c)) {
+    r.innerHTML = '<div class="caja mal">No encuentro <span class="cod">' + esc(q) + '</span> en PACAS APERTURADAS, y no es un código de apertura posible (DD MM AA HH MM). Revíselo.</div>';
+    return;
+  }
+  var ape = c + (mitad ? '-' + mitad[1] : '');
+  r.innerHTML = '<div class="caja av">No encuentro <span class="cod">' + esc(ape) + '</span> en PACAS APERTURADAS (la copia de hoy). Revise los números. Si está bien escrito, siga y escoja el artículo.</div>' +
+    '<button class="btn pri" onclick="apeSinPA(\'' + esc(ape) + '\')">Está bien escrito, seguir</button>';
+}
+function apeSinPA(ape){ PASO.ape = ape; PASO.pa = null; pasoEtiqueta('¿Qué artículo es?', 'pasoCodigo()'); }
+function sinApertura(){ PASO.ape = ''; PASO.pa = null; pasoEtiqueta('¿Qué artículo es?', 'pasoCodigo()'); }
+function elegirPA(k, escrito){
+  PASO.pa = k; PASO.ape = k.k || k.c;
+  var vivo = escrito && k.v && normApe(k.v) === escrito ? '<br>Escribió el código del en vivo; la paca es la <span class="cod">' + esc(PASO.ape) + '</span>.' : '';
+  var h = arriba(PASO.como === 'Media' ? 'Media paca' : 'Abierta entera', PASO.pre ? 'pasoComo()' : 'pasoCodigo()') +
+    '<div class="caja ok">' + cajaPA(k) + vivo + '</div><div id="yaReg"></div>' +
+    '<p>¿Qué artículo de Zoho es?</p><div id="candidatos"></div>';
+  abrirHoja(h);
+  var cands = bqBuscar(k.e + ' ' + k.n, filtrar(PASO.fmt), 3);
+  PASO.cands = cands;
+  var c = '';
+  if (cands.length) {
+    c += '<div class="lista">';
+    for (var i = 0; i < cands.length; i++) c += '<button onclick="escogerCand(' + i + ')">' + esc(cands[i].m) + '<small>' + esc(cands[i].e) + (i === 0 ? ' · el más parecido' : '') + '</small></button>';
+    c += '</div>';
+  }
+  c += '<button class="btn" onclick="otroArticulo()">' + (cands.length ? 'Es otro artículo' : 'Escoger artículo') + '</button>';
+  $('candidatos').innerHTML = c;
+  // ¿Ya tiene código PR-? (el Apps Script igual lo revisa al registrar)
+  var ape = PASO.ape;
+  api('registros', { buscar: ape }).then(function(l){
+    var ya = l.filter(function(x){ return String(x.s).toUpperCase() !== 'ANULADA' && mismaPaca(x.a, ape); });
+    if (!ya.length || !$('yaReg') || PASO.ape !== ape) return;
+    VISTOS[ya[0].p] = ya[0];
+    $('yaReg').innerHTML = '<div class="caja mal">Esta paca ya está registrada como <span class="cod">' + esc(ya[0].p) + '</span> (' + esc(ya[0].m) + '). No hace falta registrarla otra vez.</div>' +
+      '<button class="btn pri" onclick="imprimirUno(\'' + esc(ya[0].p) + '\',\'menu\')">🖨️ Volver a imprimir ' + esc(ya[0].p) + '</button>';
+  }, function(){});
+}
+function escogerCand(i){ PASO.alEscoger(PASO.cands[i]); }
+function otroArticulo(){ pasoEtiqueta('¿Qué artículo es?', 'elegirPA(PASO.pa)'); }
+
+// ----- PACAS APERTURADAS en el teléfono (viene con la lista de artículos) -----
+function normApe(t){
+  var s = String(t || '').toUpperCase().replace(/\s+/g, '');
+  if (/^\d{9}(-[AB])?$/.test(s)) s = '0' + s;
+  return s;
+}
+function baseApe(t){ var s = normApe(t).replace(/-(A|B)$/, ''); return s; }
+function sinLetraApe(t){ return baseApe(normApe(t).replace(/^[A-Z]+\d?-+/, '')); }
+function mitadApe(t){ var m = /-(A|B)$/.exec(normApe(t)); return m ? m[1] : ''; }
+function mismaPaca(a, b){
+  if (!a || !b || baseApe(a) !== baseApe(b)) return false;
+  var m1 = mitadApe(a), m2 = mitadApe(b);
+  return !m1 || !m2 || m1 === m2;
+}
+/** Busca por código de apertura o del en vivo. Una fila por código (la última vez que aparece en la hoja). */
+function buscarPA(texto){
+  var q = normApe(texto);
+  if (!q || !CAT || !CAT.codigos) return [];
+  var b = baseApe(q), sl = sinLetraApe(q), mitad = mitadApe(q), por = {}, orden = [];
+  for (var i = 0; i < CAT.codigos.length; i++) {
+    var k = CAT.codigos[i], kk = k.k || k.c;
+    if (!(kk === q || normApe(k.v) === q || k.c === b || (k.l && (k.l === sl || k.l === b)))) continue;
+    if (!por[kk]) orden.push(kk);
+    por[kk] = k;
+  }
+  var res = orden.map(function(x){ return por[x]; });
+  if (mitad) {
+    var ex = res.filter(function(k){ return (k.k || k.c) === q || normApe(k.v) === q; });
+    if (ex.length) res = ex;
+  }
+  return res;
+}
+/** Códigos del en vivo que PACAS APERTURADAS tiene para esa paca (uno por cada vez que se mostró), sin repetir. */
+function vivosDe(a){
+  var o = [], visto = {};
+  if (!a || !CAT || !CAT.codigos) return o;
+  a = normApe(a);
+  for (var i = 0; i < CAT.codigos.length; i++) {
+    var k = CAT.codigos[i], v = String(k.v || '').trim();
+    if (!v || visto[normApe(v)]) continue;
+    if ((k.k || k.c) === a || (!mitadApe(a) && k.c === baseApe(a))) { visto[normApe(v)] = 1; o.push(v); }
+  }
+  return o;
+}
+function vivoDe(a){ return vivosDe(a).join(', '); }
+function datosPA(k){
+  return [k.e, 'código ' + (k.k || k.c), k.v ? 'en vivo ' + k.v : '', k.s, k.u || k.x].filter(function(x){ return x; }).join(' · ');
+}
+function cajaPA(k){
+  var fuera = k.s && ['Mostrando', 'Revisar', 'Apartado', 'Proceso de Compra'].indexOf(k.s) < 0;
+  return '<b>' + esc(k.n) + '</b><br>' + esc(datosPA(k)) + '<br><span class="mut">Así está en PACAS APERTURADAS.</span>' +
+    (fuera ? '<br><b>Según la hoja ya no debería estar en la casa.</b> Regístrela igual si la tiene enfrente.' : '');
 }
 function pasoCantidad(){
   PASO.cid = '';
-  var h = arriba('Registrar', 'pasoComo()') + '<div class="caja"><b>' + esc(PASO.modelo) + '</b><br>' + esc(PASO.etq) + ' · ' + esc(PASO.como) + ' · ' + esc(PASO.lugar) + '</div>';
+  var h = arriba('Registrar', PASO.como === 'Sellada' ? 'pasoComo()' : (PASO.pa ? 'elegirPA(PASO.pa)' : 'pasoCodigo()')) + '<div class="caja"><b>' + esc(PASO.modelo) + '</b><br>' + esc(PASO.etq) + ' · ' + esc(PASO.como) + ' · ' + esc(PASO.lugar) + '</div>';
   if (PASO.como === 'Sellada') {
     PASO.cant = PASO.cant || 1;
     h += '<p>¿Cuántas pacas iguales va a registrar? Cada una lleva su propio código.</p>' +
@@ -437,8 +560,8 @@ function pasoCantidad(){
       '<div class="fila rap" style="justify-content:center"><button onclick="sumar(5)">+5</button><button onclick="sumar(10)">+10</button><button onclick="ponerCant(1)">Volver a 1</button></div>';
   } else {
     PASO.cant = 1;
-    h += '<p>Código de apertura que tiene el saco (10 números). Si no lo tiene, déjelo vacío:</p>' +
-      '<input type="tel" id="inApe" inputmode="numeric" maxlength="14" class="cod" autocomplete="off" placeholder="Ej. 2910261720">';
+    h += PASO.ape ? '<p>Código de apertura: <span class="cod">' + esc(PASO.ape) + '</span>' + (PASO.pa ? ' (de PACAS APERTURADAS)' : '') + '</p>' :
+      '<p class="mut">Sin código de apertura.</p>';
   }
   h += '<p>Nota (opcional):</p><input type="text" id="inNota" autocomplete="off" placeholder="Ej. llegó con el contenedor del lunes">' +
     '<div id="regRes"></div><button class="grande pri" style="margin-top:14px" id="bReg" onclick="registrar()"><b id="bRegT">' + textoBoton() + '</b></button>';
@@ -461,10 +584,7 @@ function codigoPosible(c){
 }
 function registrar(){
   if (ENVIANDO) return;
-  var ape = $('inApe') ? limpiarCodigo($('inApe').value) : '';
-  if (ape && (ape.length !== 10 || !codigoPosible(ape))) {
-    $('regRes').innerHTML = '<div class="caja mal">Ese código de apertura no es una fecha y hora posible (DD MM AA HH MM). Revíselo o déjelo vacío.</div>'; return;
-  }
+  var ape = PASO.como === 'Sellada' ? '' : (PASO.ape || '');
   // El mismo identificador en cada intento: si se corta el internet y se vuelve a tocar, no se registran dos veces.
   if (!PASO.cid || PASO.ape !== ape) PASO.cid = nuevoId();
   PASO.ape = ape;
@@ -501,9 +621,23 @@ function buscar(){
   var t = String($('inBuscar').value || '').trim();
   if (!t) return;
   $('bRes').innerHTML = '<p class="mut">Buscando…</p>';
-  api('registros', { buscar: t }).then(function(l){ pintarRegistros('bRes', l, 'No encontré nada con eso.'); },
-    function(e){ $('bRes').innerHTML = '<div class="caja mal">' + esc(e.message) + '</div>'; });
+  var pa = buscarPA(t);
+  api('registros', { buscar: t }).then(function(l){
+    pintarRegistros('bRes', l, pa.length ? 'Todavía no tiene código PR-.' : 'No encontré nada con eso.');
+    if (!pa.length) return;
+    var h = '<h2>En PACAS APERTURADAS</h2>';
+    BUSCADAS = pa;
+    for (var i = 0; i < pa.length; i++) {
+      var ya = l.some(function(x){ return String(x.s).toUpperCase() !== 'ANULADA' && mismaPaca(x.a, pa[i].k || pa[i].c); });
+      h += '<div class="caja">' + cajaPA(pa[i]) + (ya ? '<br>Ya tiene código PR- (abajo).' :
+        '<br><button class="btn pri" style="margin-top:8px" onclick="registrarBuscada(' + i + ')">Darle código PR-</button>') + '</div>';
+    }
+    $('bRes').innerHTML = h + '<h2>En el registro</h2>' + $('bRes').innerHTML;
+  }, function(e){ $('bRes').innerHTML = '<div class="caja mal">' + esc(e.message) + '</div>'; });
 }
+
+var BUSCADAS = [];
+function registrarBuscada(i){ flujoRegistrar(false, BUSCADAS[i]); }
 
 // ===================== IMPRIMIR =====================
 function cargarQr(){
@@ -525,7 +659,8 @@ function svgQr(texto){
 function hojaEtiqueta(x, qr){
   var cajaQr = qr ? '<div class="qr">' + svgQr(x.p) + '</div>' : '<div class="qr qrvacio">Espacio para QR<br>(sticker 5 x 5 cm)</div>';
   var lin = '';
-  for (var i = 1; i <= 5; i++) lin += '<div class="ln">' + i + '.<span></span></div>';
+  var vivos = vivosDe(x.a);
+  for (var i = 1; i <= 5; i++) lin += '<div class="ln">' + i + '.<span>' + esc(vivos[i - 1] || '') + '</span></div>';
   return '<div class="pag"><div class="hueco"></div><div class="perf">perforación para la amarra</div>' +
     '<div class="arriba">' + cajaQr + '<div class="ci"><div class="t">CÓDIGO INTERNO</div><div class="pr">' + esc(x.p) + '</div>' +
     '<div class="n">Código legible por si el QR no escanea.</div></div></div>' +
