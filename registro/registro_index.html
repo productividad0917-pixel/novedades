@@ -1,0 +1,608 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#1a3a63">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Registro">
+<title>Registro de pacas · Mister Pacas</title>
+<!--
+  MISTER PACAS · Registro de pacas (código PR-) · página del teléfono · versión 1.1 · 18/12/2026
+  Va en GitHub Pages: novedades/registro/index.html
+  Usa el MISMO Apps Script que la Toma física (versión 1.1): la línea  var API = '...'  es la misma dirección /exec.
+  Cada paca recibe el siguiente código PR- (PR-00001, PR-00002…). El número lo pone el Apps Script, nunca el teléfono,
+  así dos personas registrando a la vez no sacan el mismo.
+  La etiqueta se imprime en A4 igual al reverso del formato nuevo: QR (o recuadro vacío), PR-, nombre, etiqueta
+  y 5 líneas para códigos liveseller. El QR guarda solo el texto del código (por ejemplo PR-00012).
+  JavaScript clásico (sin funciones flecha ni plantillas) para que corra en teléfonos viejos.
+-->
+<style>
+  :root{--az:#1a3a63;--az2:#e8eef6;--bg:#f4f6f9;--pa:#fff;--tx:#1d2330;--mut:#6b7280;--bo:#e2e6ec;
+        --ve:#1e7d4f;--ve2:#e3f4ea;--am:#9a6700;--am2:#fff4d6;--ro:#b42318;--ro2:#fde8e6}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;background:var(--bg);color:var(--tx);
+       font-size:17px;line-height:1.35;-webkit-text-size-adjust:100%}
+  header{position:-webkit-sticky;position:sticky;top:0;z-index:5;background:var(--az);color:#fff;
+         padding:10px 14px;padding-top:calc(10px + env(safe-area-inset-top));display:flex;align-items:center}
+  header .t{flex:1;font-weight:700;font-size:17px}
+  header .s{font-size:13px;opacity:.85;font-weight:400}
+  header button{background:none;border:1px solid rgba(255,255,255,.55);color:#fff;border-radius:8px;padding:6px 10px;font-size:14px;font-family:inherit}
+  main{padding:12px 12px 120px;max-width:640px;margin:0 auto}
+  .hide{display:none !important}
+  h2{font-size:19px;margin:6px 0 12px}
+  p.mut,.mut{color:var(--mut);font-size:14px}
+  .grande{display:block;width:100%;text-align:left;border:1px solid var(--bo);background:var(--pa);border-radius:12px;
+          padding:16px 14px;margin:0 0 10px;font-size:18px;font-family:inherit;color:var(--tx);cursor:pointer}
+  .grande b{display:block;font-size:19px}
+  .grande span{display:block;color:var(--mut);font-size:14px;margin-top:2px}
+  .grande.pri{background:var(--az);color:#fff;border-color:var(--az)}
+  .grande.pri span{color:#dbe4f0}
+  .rejilla{display:-webkit-box;display:flex;flex-wrap:wrap;margin:0 -4px}
+  .rejilla button{flex:1 1 44%;min-width:44%;margin:4px;border:1px solid var(--bo);background:var(--pa);border-radius:10px;
+          padding:14px 8px;font-size:16px;font-family:inherit;color:var(--tx);cursor:pointer;text-align:center}
+  .rejilla button small{display:block;color:var(--mut);font-size:12px;margin-top:2px}
+  .rejilla button.on{background:var(--az);color:#fff;border-color:var(--az)}
+  .lista button{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid var(--bo);background:var(--pa);
+          padding:14px 12px;font-size:16px;font-family:inherit;color:var(--tx);cursor:pointer}
+  .lista button:first-child{border-radius:10px 10px 0 0}
+  .lista button:last-child{border-radius:0 0 10px 10px;border-bottom:0}
+  .lista button small{display:block;color:var(--mut);font-size:13px}
+  .lista{border:1px solid var(--bo);border-radius:10px;margin-bottom:12px}
+  input[type=text],input[type=tel],textarea{width:100%;font-size:18px;padding:12px;border:1px solid var(--bo);border-radius:10px;
+          font-family:inherit;color:var(--tx);background:#fff;-webkit-appearance:none;appearance:none}
+  textarea{min-height:80px}
+  .btn{display:inline-block;border:1px solid var(--az);background:#fff;color:var(--az);border-radius:10px;padding:12px 16px;
+       font-size:16px;font-family:inherit;cursor:pointer;margin:6px 6px 0 0}
+  .btn.pri{background:var(--az);color:#fff}
+  .btn.ro{border-color:var(--ro);color:var(--ro)}
+  .fila{display:-webkit-box;display:flex;align-items:center}
+  .fila > *{margin-right:8px}
+  .contador{display:-webkit-box;display:flex;align-items:center;justify-content:center;margin:18px 0}
+  .contador button{width:64px;height:64px;border-radius:32px;border:1px solid var(--az);background:#fff;color:var(--az);font-size:30px;font-family:inherit}
+  .contador .n{font-size:44px;font-weight:700;min-width:110px;text-align:center}
+  .rap button{border:1px solid var(--bo);background:#fff;border-radius:8px;padding:8px 12px;margin:0 4px;font-size:15px;font-family:inherit}
+  .caja{background:var(--pa);border:1px solid var(--bo);border-radius:12px;padding:12px;margin-bottom:12px}
+  .ok{background:var(--ve2);border-color:#b8e0c8}
+  .av{background:var(--am2);border-color:#f0d58a}
+  .mal{background:var(--ro2);border-color:#f3b8b2}
+  .lin{display:-webkit-box;display:flex;align-items:center;background:var(--pa);border:1px solid var(--bo);border-radius:10px;padding:10px;margin-bottom:8px}
+  .lin .q{flex:1;min-width:0}
+  .lin .q b{display:block;font-size:15px;overflow-wrap:anywhere}
+  .lin .q small{display:block;color:var(--mut);font-size:13px}
+  .lin .c{display:-webkit-box;display:flex;align-items:center}
+  .lin .c button{width:38px;height:38px;border-radius:19px;border:1px solid var(--bo);background:#fff;font-size:20px;font-family:inherit;color:var(--tx)}
+  .lin .c span{min-width:34px;text-align:center;font-weight:700;font-size:18px}
+  .lin .x{margin-left:6px;color:var(--ro)}
+  .chip{display:inline-block;font-size:12px;padding:2px 8px;border-radius:10px;background:var(--az2);color:var(--az);margin-right:6px;font-weight:600}
+  .chip.am{background:var(--am2);color:var(--am)}
+  .chip.ve{background:var(--ve2);color:var(--ve)}
+  .cod{font-family:Menlo,Consolas,monospace;letter-spacing:1px}
+  .estado{font-size:13px;padding:8px 10px;border-radius:8px;margin-bottom:10px;background:var(--az2);color:var(--az)}
+  .estado.av{background:var(--am2);color:var(--am)}
+  .estado.ok{background:var(--ve2);color:var(--ve)}
+  .pie{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--bo);padding:10px 12px;
+       padding-bottom:calc(10px + env(safe-area-inset-bottom));z-index:6}
+  .pie .btn{margin:0;width:100%}
+  /* Ventana de pasos (sube desde abajo) */
+  #capa{position:fixed;left:0;right:0;top:0;bottom:0;background:rgba(10,20,35,.45);z-index:20}
+  #hoja{position:fixed;left:0;right:0;bottom:0;max-height:92%;overflow:auto;-webkit-overflow-scrolling:touch;background:var(--bg);
+        border-radius:16px 16px 0 0;z-index:21;padding:14px 12px;padding-bottom:calc(20px + env(safe-area-inset-bottom))}
+  #hoja .arriba{display:-webkit-box;display:flex;align-items:center;margin-bottom:10px}
+  #hoja .arriba b{flex:1;font-size:18px}
+  #hoja .arriba button{border:0;background:none;font-size:15px;color:var(--az);font-family:inherit;padding:8px}
+  @media (min-width:700px){#hoja{left:50%;width:640px;margin-left:-320px}}
+  /* Escáner de QR (1.1) */
+  .prfila{display:-webkit-box;display:flex;align-items:center}
+  .prfila .pre{font-size:20px;font-weight:700;margin-right:8px;font-family:Menlo,Consolas,monospace}
+  #camara{position:relative;background:#000;border-radius:12px;overflow:hidden;margin:10px 0}
+  #camara video{display:block;width:100%;max-height:60vh;object-fit:cover}
+  #camara .marco{position:absolute;left:18%;right:18%;top:18%;bottom:18%;border:3px solid rgba(255,255,255,.85);border-radius:12px}
+  .codigos{font-family:Menlo,Consolas,monospace;font-size:26px;font-weight:700;letter-spacing:1px;line-height:1.5}
+  label.check{display:-webkit-box;display:flex;align-items:center;font-size:16px;margin:10px 0}
+  label.check input{width:22px;height:22px;margin-right:10px}
+  #imprimir{display:none}
+  @media print{
+    @page{size:A4 portrait;margin:8mm}
+    body{background:#fff}
+    header,main,.pie,#capa,#hoja{display:none !important}
+    #imprimir{display:block}
+    .pag{position:relative;height:279mm;border:1.2px solid #222;page-break-after:always;break-after:page;padding:0 14mm;
+         font-family:Arial,Helvetica,sans-serif;color:#000;overflow:hidden}
+    .pag:last-child{page-break-after:auto;break-after:auto}
+    .pag .hueco{width:7mm;height:7mm;border:1px solid #222;border-radius:50%;margin:6mm auto 0}
+    .pag .perf{text-align:center;font-size:7pt;margin-top:1mm}
+    .pag .arriba{display:flex;align-items:center;margin-top:10mm}
+    .pag .qr{width:48mm;height:48mm;flex:0 0 48mm}
+    .pag .qr svg{width:100%;height:100%}
+    .pag .qrvacio{border:1px dashed #555;display:flex;align-items:center;justify-content:center;text-align:center;font-size:9pt;color:#555}
+    .pag .ci{margin-left:12mm}
+    .pag .ci .t{font-size:11pt;font-weight:700}
+    .pag .ci .pr{font-size:40pt;font-weight:700;letter-spacing:1px;margin:2mm 0}
+    .pag .ci .n{font-size:8pt;color:#444}
+    .pag .campo{display:flex;align-items:flex-end;margin-top:12mm;font-size:13pt;font-weight:700}
+    .pag .campo span{flex:1;border-bottom:1px solid #222;margin-left:4mm;font-weight:400;font-size:13pt;padding-bottom:1mm;min-height:7mm}
+    .pag .raya{border-bottom:1px solid #222;height:9mm}
+    .pag .live{margin-top:12mm;font-size:12pt;font-weight:700}
+    .pag .live small{display:block;font-weight:400;font-size:8pt;color:#444;margin-top:1mm}
+    .pag .ln{display:flex;align-items:flex-end;margin-top:8mm;font-size:11pt;font-weight:700}
+    .pag .ln span{flex:1;border-bottom:1px solid #222;margin-left:4mm;height:6mm}
+    .pag .pie2{position:absolute;bottom:3mm;left:4mm;font-size:6.5pt;color:#555}
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="t" id="titulo">Registro de pacas<div class="s" id="subtitulo">Mister Pacas</div></div>
+  <button id="bSalir" class="hide" onclick="salir()">Cambiar</button>
+</header>
+
+<main>
+  <!-- 1. QUIÉN REGISTRA -->
+  <section id="pQuien">
+    <h2>¿Quién registra?</h2>
+    <div id="quienes"><p class="mut">Cargando nombres…</p></div>
+    <p class="mut" id="quienError"></p>
+  </section>
+
+  <!-- 2. MENÚ -->
+  <section id="pMenu" class="hide">
+    <div id="menuAviso"></div>
+    <button class="grande pri" onclick="flujoRegistrar()"><b>🏷️ Registrar pacas</b><span>Cada paca recibe su código PR- y su etiqueta</span></button>
+    <button class="grande" onclick="irBuscar()"><b>🔎 Buscar o volver a imprimir</b><span>Por código PR- o por nombre</span></button>
+    <h2>Lo que registré hoy</h2>
+    <div id="hoy"><p class="mut">Cargando…</p></div>
+    <p class="mut" id="copiado"></p>
+  </section>
+
+  <!-- 3. RESULTADO -->
+  <section id="pListo" class="hide">
+    <div id="listoCaja"></div>
+    <label class="check"><input type="checkbox" id="conQr" checked onchange="guardarLocal('rp_qr', this.checked ? '1' : '0')"> Imprimir con QR (si no, queda el recuadro vacío)</label>
+    <button class="grande pri" onclick="imprimirListo()"><b>🖨️ Imprimir etiquetas</b><span id="listoN"></span></button>
+    <button class="grande" onclick="flujoRegistrar(true)"><b>Registrar más de lo mismo</b><span>Mismo lugar y artículo</span></button>
+    <button class="grande" onclick="irMenu()"><b>Volver al inicio</b></button>
+  </section>
+
+  <!-- 4. BUSCAR -->
+  <section id="pBuscar" class="hide">
+    <h2>Buscar o volver a imprimir</h2>
+    <input type="text" id="inBuscar" placeholder="PR-00012, 12, o palabras del artículo" autocomplete="off" onkeyup="if(event.keyCode===13)buscar()">
+    <div class="fila" style="margin-top:6px"><button class="btn pri" onclick="buscar()">Buscar</button><button class="btn" onclick="irMenu()">Volver</button></div>
+    <label class="check"><input type="checkbox" id="conQr2" checked onchange="guardarLocal('rp_qr', this.checked ? '1' : '0')"> Imprimir con QR</label>
+    <div id="bRes"></div>
+  </section>
+</main>
+
+<div id="capa" class="hide" onclick="cerrarHoja()"></div>
+<div id="hoja" class="hide"></div>
+<div id="imprimir"></div>
+
+<script>
+// ===================== CONEXIÓN CON EL APPS SCRIPT =====================
+// Único dato que hay que cambiar: la dirección /exec del Apps Script (la MISMA de la Toma física).
+var API = 'https://script.google.com/macros/s/AKfycbxbG51foZgJ69bDHuOMQqaRTiYBmQkM91k1gqymB5qS0cRHbezuYkwcfUWcbBvkLPX-Ug/exec';
+var VERSION_APP = 'registro-1.1';
+var ESPERA_MS = 60000;
+var QR_URL = 'https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js';
+var QR_SRI = 'sha384-8FWZA6BGMXhsfO+BLtrJK0We6gg5o1JyO8xQm6peWDEUs17ACA5ziE/NIAkl9z2k';
+
+function leerLocal(k){ try { return window.localStorage.getItem(k) || ''; } catch(e){ return ''; } }
+function guardarLocal(k, v){ try { if (v) window.localStorage.setItem(k, v); else window.localStorage.removeItem(k); } catch(e){} }
+
+// Todo va por POST con texto plano (evita el "preflight" que Apps Script no responde). Nunca se envían cookies.
+function api(accion, cuerpo){
+  var b = { api: accion, contador: YO };
+  for (var k in (cuerpo || {})) if (Object.prototype.hasOwnProperty.call(cuerpo, k)) b[k] = cuerpo[k];
+  if (API.indexOf('/exec') < 0 || API.indexOf('PEGAR') === 0) return Promise.reject(new Error('Falta poner la dirección del Apps Script en la página (var API).'));
+  return pedir(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(b) });
+}
+function pedir(url, o){
+  if (typeof fetch !== 'function') return pedirXHR(url, o);
+  var ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+  var t = ctrl ? setTimeout(function(){ ctrl.abort(); }, ESPERA_MS) : null;
+  if (ctrl) o.signal = ctrl.signal;
+  o.redirect = 'follow';
+  o.credentials = 'omit';
+  return fetch(url, o).then(function(r){ if (t) clearTimeout(t); return r.text(); }, function(e){
+    if (t) clearTimeout(t);
+    if (e && e.name === 'AbortError') throw new Error('El servidor tardó demasiado en responder.');
+    throw new Error('Sin conexión con el servidor.');
+  }).then(interpretar);
+}
+function pedirXHR(url, o){
+  return new Promise(function(ok, ko){
+    var x = new XMLHttpRequest();
+    x.open(o.method || 'GET', url, true);
+    x.timeout = ESPERA_MS;
+    if (o.headers) for (var h in o.headers) x.setRequestHeader(h, o.headers[h]);
+    x.onload = function(){ try { ok(interpretar(x.responseText)); } catch(e){ ko(e); } };
+    x.onerror = function(){ ko(new Error('Sin conexión con el servidor.')); };
+    x.ontimeout = function(){ ko(new Error('El servidor tardó demasiado en responder.')); };
+    x.send(o.body || null);
+  });
+}
+function interpretar(txt){
+  var j;
+  try { j = JSON.parse(txt); }
+  catch (e) { throw new Error('El servidor respondió algo inesperado. Revise que el Apps Script esté implementado con acceso "Cualquier persona".'); }
+  if (!j.ok) { var er = new Error(j.error || 'Error en el servidor.'); er.servidor = true; throw er; }
+  return j.datos;
+}
+
+
+/* ===== MOTOR DE BÚSQUEDA (tolera errores de tipeo) · INICIO ===== */
+var BQ_CANON = {
+  biho: 'buho', bujo: 'buho', buo: 'buho',
+  tshirts: 'tshirt', tshir: 'tshirt', tshirs: 'tshirt', tshi: 'tshirt', camisetas: 'tshirt', camiseta: 'tshirt', playera: 'playera', playeras: 'playera',
+  polos: 'polo', caballito: 'caballo', caballitos: 'caballo', rosa: 'rosado', rosada: 'rosado',
+  ninos: 'nino', nina: 'nino', ninas: 'nino', children: 'nino', kids: 'nino', infantil: 'nino', child: 'nino',
+  ladies: 'mujer', lady: 'mujer', women: 'mujer', woman: 'mujer', womens: 'mujer', mujeres: 'mujer', dama: 'mujer', damas: 'mujer',
+  men: 'hombre', mens: 'hombre', hombres: 'hombre', caballero: 'hombre', caballeros: 'hombre',
+  pr: 'premium', prem: 'premium', premiun: 'premium',
+  jackets: 'chaqueta', jacket: 'chaqueta', jaacket: 'chaqueta', jaket: 'chaqueta', jakets: 'chaqueta', jaquet: 'chaqueta', jacke: 'chaqueta', chaquetas: 'chaqueta', chamarra: 'chaqueta',
+  shorts: 'short', jeans: 'jean', mixta: 'mix', mixto: 'mix', mixtas: 'mix', blusas: 'blusa', vestidos: 'vestido',
+  dress: 'vestido', dresses: 'vestido', big: 'plus', sweatshirts: 'sudadera', sweatshirt: 'sudadera', swetshirts: 'sudadera', swet: 'sudadera',
+  sudaderas: 'sudadera', hooded: 'capucha', hoodie: 'capucha', hoodies: 'capucha', zipper: 'cremallera', zippers: 'cremallera', ziper: 'cremallera', zip: 'cremallera', cierre: 'cremallera',
+  winter: 'invierno', summer: 'verano', medico: 'medico', medicos: 'medico', uniformes: 'uniforme', intimas: 'intima',
+  sports: 'sport', deportiva: 'sport', deportivo: 'sport', deportivas: 'sport', deportivos: 'sport',
+  miamix: 'miami', amarrillo: 'amarillo', sasma: 'sasama', sassama: 'sasama'
+};
+var BQ_FUERA = { de: 1, del: 1, la: 1, el: 1, los: 1, las: 1, y: 1, con: 1, en: 1, para: 1, paca: 1, pacas: 1, media: 1, medias: 1,
+  saco: 1, sin: 1, codigo: 1, lbs: 1, lb: 1, libras: 1, kg: 1, codigos: 1, oaca: 1, pedia: 1, paka: 1, size: 1, talla: 1, tallas: 1, a: 1, o: 1, mix: 0 };
+
+function bqNorm(t) {
+  return String(t == null ? '' : t).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
+    .replace(/\bt\s*-?\s*shirts?\b/g, 'tshirt').replace(/\bml\b/g, 'manga larga').replace(/\bmc\b/g, 'manga corta')
+    .replace(/\d{10}(-[ab])?/g, ' ').replace(/(\d+)\s*(lbs?|libras?|lib|kg)\b/g, '$1').replace(/[^a-z0-9]+/g, ' ').replace(/\s+/g, ' ').trim();
+}
+function bqTok(t) {
+  var out = [];
+  bqNorm(t).split(' ').forEach(function (w) {
+    if (!w || BQ_FUERA[w] === 1) return;
+    if (/^\d+(lbs?|kg|lb|libras)?$/.test(w) && !/^\d{2,3}(lbs?)?$/.test(w)) return;
+    var c = BQ_CANON[w] || w;
+    if (!BQ_CANON[w] && c.length > 4 && /s$/.test(c)) c = c.slice(0, -1);
+    out.push(c);
+  });
+  return out;
+}
+function bqLev(a, b) {
+  if (Math.abs(a.length - b.length) > 2) return 9;
+  var p = [], pp = [], i, j;
+  for (j = 0; j <= b.length; j++) p[j] = j;
+  for (i = 1; i <= a.length; i++) {
+    var q = [i];
+    for (j = 1; j <= b.length; j++) {
+      q[j] = Math.min(p[j] + 1, q[j - 1] + 1, p[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) q[j] = Math.min(q[j], pp[j - 2] + 1);  // letras cambiadas de lugar
+    }
+    pp = p; p = q;
+  }
+  return p[b.length];
+}
+function bqPar(qt, it) {
+  if (qt === it) return 3;
+  if (qt.length >= 3 && it.indexOf(qt) === 0) return 2.2;
+  if (it.length >= 4 && qt.indexOf(it) === 0) return 1.6;
+  var d = bqLev(qt, it);
+  if (qt.length >= 5 && d <= 1) return 1.8;
+  if (qt.length >= 8 && d <= 2) return 1.4;
+  return 0;
+}
+/** Prepara la lista: cada modelo con sus palabras (nombre, etiqueta y alias). */
+function bqPreparar(modelos) {
+  modelos.forEach(function (m) {
+    var pal = {};
+    bqTok(m.m + ' ' + m.e).forEach(function (w) { pal[w] = 1; });
+    (m.a || []).forEach(function (a) { bqTok(a).forEach(function (w) { pal[w] = 1; }); });
+    m._t = Object.keys(pal);
+    m._e = bqTok(m.e);
+  });
+}
+/** Devuelve los mejores modelos para lo que escribieron. */
+function bqBuscar(texto, modelos, max) {
+  var q = bqTok(texto);
+  if (!q.length) return [];
+  var res = [];
+  modelos.forEach(function (m) {
+    var s = 0, hits = 0, falta = 0;
+    q.forEach(function (w) {
+      var mejor = 0;
+      for (var i = 0; i < m._t.length; i++) { var v = bqPar(w, m._t[i]); if (v > mejor) mejor = v; if (mejor === 3) break; }
+      if (mejor > 0) { hits++; s += mejor; } else if (!/^\d/.test(w)) falta++;
+    });
+    if (!hits) return;
+    var etqOk = m._e.length && m._e.every(function (e) { return q.indexOf(e) > -1; });
+    var puntos = s - falta * 1.2 + (etqOk ? 1.5 : 0) - m._t.length * 0.04 + (m.o > 0 ? 0.3 : 0);
+    if (hits >= Math.ceil(q.length * 0.5)) res.push({ m: m, p: puntos });
+  });
+  res.sort(function (a, b) { return b.p - a.p; });
+  return res.slice(0, max || 8).map(function (r) { return r.m; });
+}
+/* ===== MOTOR DE BÚSQUEDA · FIN ===== */
+
+
+// ===================== ESTADO =====================
+var YO = '', CAT = null, PASO = {}, LISTO = [], ENVIANDO = false;
+var COMO = [
+  { v: 'Sellada', t: '📦 Sellada', s: 'Llega o está cerrada', fmt: 'P' },
+  { v: 'Abierta entera', t: 'Abierta entera', s: 'Ya se abrió (saco)', fmt: 'SM' },
+  { v: 'Media', t: 'Media paca', s: 'Media paca', fmt: 'SM' }
+];
+
+function $(id){ return document.getElementById(id); }
+function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+function show(id, v){ var el = $(id); el.className = el.className.replace(/\s*\bhide\b/g, '') + (v ? '' : ' hide'); }
+function pagina(id){
+  var ps = ['pQuien', 'pMenu', 'pListo', 'pBuscar'];
+  for (var i = 0; i < ps.length; i++) show(ps[i], ps[i] === id);
+  show('bSalir', id !== 'pQuien');
+  window.scrollTo(0, 0);
+}
+function nuevoId(){ return 'r' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
+function conQr(){ return leerLocal('rp_qr') !== '0'; }
+
+// ===================== 1. QUIÉN =====================
+function arrancar(){
+  $('conQr').checked = conQr(); $('conQr2').checked = conQr();
+  api('contadores').then(function(nombres){ pintarQuienes(nombres); }, function(e){ $('quienes').innerHTML = ''; $('quienError').textContent = e.message; });
+  var antes = leerLocal('rp_quien');
+  if (antes) $('subtitulo').textContent = 'La última vez registró ' + antes;
+}
+function pintarQuienes(nombres){
+  var h = '';
+  for (var i = 0; i < nombres.length; i++) h += '<button class="grande" onclick="elegirQuien(' + i + ')"><b>' + esc(nombres[i]) + '</b></button>';
+  $('quienes').innerHTML = h || '<p class="mut">No hay nombres en la hoja CONTADORES.</p>';
+  window._NOMBRES = nombres;
+}
+function elegirQuien(i){
+  YO = window._NOMBRES[i];
+  guardarLocal('rp_quien', YO);
+  $('subtitulo').textContent = YO;
+  irMenu(true);
+}
+function salir(){ YO = ''; CAT = null; $('subtitulo').textContent = 'Mister Pacas'; pagina('pQuien'); }
+
+// ===================== 2. MENÚ =====================
+function irMenu(recargar){
+  pagina('pMenu');
+  if (!CAT || recargar === true) {
+    $('menuAviso').innerHTML = '<p class="mut">Cargando la lista de artículos…</p>';
+    api('inicio').then(function(cat){
+      CAT = cat; bqPreparar(CAT.modelos);
+      $('menuAviso').innerHTML = '';
+      $('copiado').textContent = CAT.copiado ? 'Artículos copiados de Zoho el ' + CAT.copiado + '.' : '';
+    }, function(e){
+      $('menuAviso').innerHTML = '<div class="caja mal">' + esc(e.message) + '</div><button class="btn pri" onclick="irMenu(true)">Intentar de nuevo</button>';
+    });
+  }
+  cargarHoy();
+}
+function cargarHoy(){
+  api('registros', { mios: true }).then(function(l){
+    var hoy = new Date(), d = ('0' + hoy.getDate()).slice(-2) + '/' + ('0' + (hoy.getMonth() + 1)).slice(-2) + '/' + hoy.getFullYear();
+    pintarRegistros('hoy', l.filter(function(x){ return x.f.indexOf(d) === 0; }), 'Todavía no ha registrado nada hoy.');
+  }, function(e){ $('hoy').innerHTML = '<p class="mut">' + esc(e.message) + '</p>'; });
+}
+var VISTOS = {};
+function pintarRegistros(donde, l, vacio){
+  var h = '';
+  for (var i = 0; i < l.length; i++) {
+    var x = l[i]; VISTOS[x.p] = x;
+    var mal = ['EN CASA', 'ABIERTA'].indexOf(String(x.s).toUpperCase()) < 0;
+    h += '<div class="lin"><div class="q"><b><span class="cod">' + esc(x.p) + '</span> · ' + esc(x.m) + '</b><small>' + esc(x.e) + ' · ' + esc(x.c) +
+      (x.a ? ' · apertura <span class="cod">' + esc(x.a) + '</span>' : '') + ' · ' + esc(x.l) + ' · ' + esc(x.f) + ' · ' + esc(x.q) + '</small>' +
+      (mal ? '<small><span class="chip am">' + esc(x.s) + '</span></small>' : '') + '</div>' +
+      '<div class="c"><button class="btn" style="margin:0" onclick="imprimirUno(\'' + esc(x.p) + '\',\'' + donde + '\')">🖨️</button></div></div>';
+  }
+  $(donde).innerHTML = h || '<p class="mut">' + esc(vacio) + '</p>';
+}
+function imprimirUno(p, donde){ imprimir([VISTOS[p]], donde === 'bRes' ? $('conQr2').checked : conQr()); }
+
+// ===================== 3. REGISTRAR =====================
+function flujoRegistrar(repetir){
+  if (!CAT) { alert('Todavía se está cargando la lista de artículos. Espere un momento.'); return; }
+  if (repetir === true && PASO.modelo) return pasoCantidad();
+  PASO = {};
+  var h = arriba('¿Dónde se va a guardar?') + '<div class="rejilla">', L = CAT.lugares || [], ultimo = leerLocal('rp_lugar');
+  for (var i = 0; i < L.length; i++) h += '<button class="' + (L[i].lugar === ultimo ? 'on' : '') + '" onclick="escogerLugar(' + i + ')">' + esc(L[i].lugar) + '<small>' + esc(L[i].zona) + '</small></button>';
+  abrirHoja(h + '</div>');
+}
+function escogerLugar(i){
+  PASO.lugar = CAT.lugares[i].lugar; PASO.zona = CAT.lugares[i].zona;
+  guardarLocal('rp_lugar', PASO.lugar);
+  pasoComo();
+}
+function pasoComo(){
+  var h = arriba('¿Cómo está la paca?', 'flujoRegistrar()') + '<p class="mut">' + esc(PASO.lugar) + '</p>';
+  for (var i = 0; i < COMO.length; i++) h += '<button class="grande' + (i === 0 ? ' pri' : '') + '" onclick="escogerComo(' + i + ')"><b>' + COMO[i].t + '</b><span>' + COMO[i].s + '</span></button>';
+  abrirHoja(h);
+}
+function escogerComo(i){
+  PASO.como = COMO[i].v; PASO.fmt = COMO[i].fmt;
+  PASO.alEscoger = function(m){ PASO.modelo = m.m; PASO.etq = m.e; pasoCantidad(); };
+  pasoEtiqueta('¿Qué artículo es?', 'pasoComo()');
+}
+function pasoCantidad(){
+  PASO.cid = '';
+  var h = arriba('Registrar', 'pasoComo()') + '<div class="caja"><b>' + esc(PASO.modelo) + '</b><br>' + esc(PASO.etq) + ' · ' + esc(PASO.como) + ' · ' + esc(PASO.lugar) + '</div>';
+  if (PASO.como === 'Sellada') {
+    PASO.cant = PASO.cant || 1;
+    h += '<p>¿Cuántas pacas iguales va a registrar? Cada una lleva su propio código.</p>' +
+      '<div class="contador"><button onclick="sumar(-1)">−</button><div class="n" id="nCant">' + PASO.cant + '</div><button onclick="sumar(1)">+</button></div>' +
+      '<div class="fila rap" style="justify-content:center"><button onclick="sumar(5)">+5</button><button onclick="sumar(10)">+10</button><button onclick="ponerCant(1)">Volver a 1</button></div>';
+  } else {
+    PASO.cant = 1;
+    h += '<p>Código de apertura que tiene el saco (10 números). Si no lo tiene, déjelo vacío:</p>' +
+      '<input type="tel" id="inApe" inputmode="numeric" maxlength="14" class="cod" autocomplete="off" placeholder="Ej. 2910261720">';
+  }
+  h += '<p>Nota (opcional):</p><input type="text" id="inNota" autocomplete="off" placeholder="Ej. llegó con el contenedor del lunes">' +
+    '<div id="regRes"></div><button class="grande pri" style="margin-top:14px" id="bReg" onclick="registrar()"><b id="bRegT">' + textoBoton() + '</b></button>';
+  abrirHoja(h);
+}
+function textoBoton(){ return 'Registrar ' + PASO.cant + (PASO.cant === 1 ? ' paca' : ' pacas'); }
+function sumar(d){ PASO.cant = Math.max(1, Math.min(50, PASO.cant + d)); $('nCant').textContent = PASO.cant; $('bRegT').textContent = textoBoton(); PASO.cid = ''; }
+function ponerCant(n){ PASO.cant = n; $('nCant').textContent = n; $('bRegT').textContent = textoBoton(); PASO.cid = ''; }
+function limpiarCodigo(t){
+  var c = String(t || '').toUpperCase().replace(/\s+/g, '').replace(/-(A|B)$/, '').replace(/[^0-9]/g, '');
+  if (/^\d{9}$/.test(c)) c = '0' + c;
+  return c;
+}
+function codigoPosible(c){
+  var m = /^(\d{2})(\d{2})(\d{2})(\d{2})(\d{2})$/.exec(c);
+  if (!m) return false;
+  var d = +m[1], mes = +m[2], a = 2000 + (+m[3]), h = +m[4], mi = +m[5];
+  if (mes < 1 || mes > 12 || h > 23 || mi > 59 || d < 1) return false;
+  return d <= new Date(a, mes, 0).getDate();
+}
+function registrar(){
+  if (ENVIANDO) return;
+  var ape = $('inApe') ? limpiarCodigo($('inApe').value) : '';
+  if (ape && (ape.length !== 10 || !codigoPosible(ape))) {
+    $('regRes').innerHTML = '<div class="caja mal">Ese código de apertura no es una fecha y hora posible (DD MM AA HH MM). Revíselo o déjelo vacío.</div>'; return;
+  }
+  // El mismo identificador en cada intento: si se corta el internet y se vuelve a tocar, no se registran dos veces.
+  if (!PASO.cid || PASO.ape !== ape) PASO.cid = nuevoId();
+  PASO.ape = ape;
+  ENVIANDO = true;
+  $('bRegT').textContent = 'Registrando…';
+  api('registrar', { registro: { cid: PASO.cid, lugar: PASO.lugar, zona: PASO.zona, etq: PASO.etq, modelo: PASO.modelo, como: PASO.como,
+    cantidad: PASO.cant, apertura: ape, nota: $('inNota').value, version: VERSION_APP } }).then(function(r){
+    ENVIANDO = false;
+    LISTO = r.pacas || [];
+    cerrarHoja();
+    mostrarListo(r);
+  }, function(e){
+    ENVIANDO = false;
+    $('bRegT').textContent = 'Intentar de nuevo';
+    $('regRes').innerHTML = '<div class="caja mal">' + esc(e.message) + (e.servidor ? '' : '<br>No se registró nada nuevo si no hubo respuesta: al volver a tocar, la app revisa y no repite códigos.') + '</div>';
+  });
+}
+function mostrarListo(r){
+  var cods = r.codigos || [];
+  var rango = cods.length > 1 ? cods[0] + ' a ' + cods[cods.length - 1] : cods[0];
+  $('listoCaja').innerHTML = '<div class="caja ok"><b>✓ ' + (cods.length === 1 ? 'Paca registrada' : cods.length + ' pacas registradas') + '</b>' +
+    (r.repetido ? '<br>(Ya estaban registradas: son los mismos códigos.)' : '') + '<div class="codigos">' + esc(rango) + '</div>' +
+    esc(LISTO[0] ? LISTO[0].m : '') + '<br><span class="mut">' + esc(LISTO[0] ? LISTO[0].e + ' · ' + LISTO[0].c + ' · ' + LISTO[0].l : '') + '</span></div>' +
+    '<p class="mut">Escriba el código en la paca o imprima la etiqueta ahora. Si no puede imprimir ahora, la encuentra después en "Buscar o volver a imprimir".</p>';
+  $('listoN').textContent = cods.length + (cods.length === 1 ? ' hoja A4' : ' hojas A4, una por paca');
+  $('conQr').checked = conQr();
+  pagina('pListo');
+}
+function imprimirListo(){ imprimir(LISTO, $('conQr').checked); }
+
+// ===================== 4. BUSCAR =====================
+function irBuscar(){ pagina('pBuscar'); $('conQr2').checked = conQr(); $('bRes').innerHTML = ''; setTimeout(function(){ $('inBuscar').focus(); }, 200); }
+function buscar(){
+  var t = String($('inBuscar').value || '').trim();
+  if (!t) return;
+  $('bRes').innerHTML = '<p class="mut">Buscando…</p>';
+  api('registros', { buscar: t }).then(function(l){ pintarRegistros('bRes', l, 'No encontré nada con eso.'); },
+    function(e){ $('bRes').innerHTML = '<div class="caja mal">' + esc(e.message) + '</div>'; });
+}
+
+// ===================== IMPRIMIR =====================
+function cargarQr(){
+  if (window.qrcode) return Promise.resolve(true);
+  return new Promise(function(ok){
+    var s = document.createElement('script');
+    s.src = QR_URL; s.integrity = QR_SRI; s.crossOrigin = 'anonymous';
+    s.onload = function(){ ok(!!window.qrcode); };
+    s.onerror = function(){ ok(false); };
+    document.head.appendChild(s);
+  });
+}
+function svgQr(texto){
+  var q = qrcode(0, 'M');
+  q.addData(texto);
+  q.make();
+  return q.createSvgTag({ cellSize: 4, margin: 0, scalable: true });
+}
+function hojaEtiqueta(x, qr){
+  var cajaQr = qr ? '<div class="qr">' + svgQr(x.p) + '</div>' : '<div class="qr qrvacio">Espacio para QR<br>(sticker 5 x 5 cm)</div>';
+  var lin = '';
+  for (var i = 1; i <= 5; i++) lin += '<div class="ln">' + i + '.<span></span></div>';
+  return '<div class="pag"><div class="hueco"></div><div class="perf">perforación para la amarra</div>' +
+    '<div class="arriba">' + cajaQr + '<div class="ci"><div class="t">CÓDIGO INTERNO</div><div class="pr">' + esc(x.p) + '</div>' +
+    '<div class="n">Código legible por si el QR no escanea.</div></div></div>' +
+    '<div class="campo">Nombre de la paca:<span>' + esc(x.m) + '</span></div>' +
+    '<div class="campo">Etiqueta:<span>' + esc(x.e) + '</span></div>' +
+    '<div class="live">CÓDIGOS LIVESELLER<small>Lo normal son hasta 3. Ejemplo: S-0311260848</small></div>' + lin +
+    '<div class="pie2">Mister Pacas · Etiqueta de paca · REVERSO · ' + esc(x.p) + ' · registrada ' + esc(x.f) + ' por ' + esc(x.q) + '</div></div>';
+}
+function imprimir(lista, qr){
+  if (!lista || !lista.length) return;
+  (qr ? cargarQr() : Promise.resolve(false)).then(function(hayQr){
+    if (qr && !hayQr) alert('No cargó el programa del QR (revise el internet). Se imprime con el recuadro vacío.');
+    var h = '';
+    for (var i = 0; i < lista.length; i++) h += hojaEtiqueta(lista[i], qr && hayQr);
+    $('imprimir').innerHTML = h;
+    setTimeout(function(){ window.print(); }, 200);
+  });
+}
+
+// ===================== HOJA DE PASOS Y ESCOGER ARTÍCULO =====================
+function abrirHoja(html){ $('hoja').innerHTML = html; show('capa', true); show('hoja', true); $('hoja').scrollTop = 0; }
+function cerrarHoja(){ show('capa', false); show('hoja', false); $('hoja').innerHTML = ''; }
+function arriba(t, volver){ return '<div class="arriba"><b>' + esc(t) + '</b>' + (volver ? '<button onclick="' + volver + '">‹ Atrás</button>' : '') +
+  '<button onclick="cerrarHoja()">Cerrar</button></div>'; }
+// ===================== ESCOGER ARTÍCULO (etiqueta → modelo) =====================
+// PASO.fmt: 'P' (sellada), 'SM' (abierta/media) o '' (todos). PASO.alEscoger(modelo)
+function etiquetas(fmt){
+  var c = {}, orden = [];
+  for (var i = 0; i < CAT.modelos.length; i++) {
+    var m = CAT.modelos[i];
+    if (fmt && !tieneFmt(m, fmt)) continue;
+    if (!c[m.e]) { c[m.e] = { n: 0, hay: 0 }; orden.push(m.e); }
+    c[m.e].n++; if (m.o > 0) c[m.e].hay++;
+  }
+  orden.sort(function(a, b){ return (c[b].hay - c[a].hay) || a.localeCompare(b); });
+  return { orden: orden, c: c };
+}
+function tieneFmt(m, fmt){ for (var i = 0; i < fmt.length; i++) if (m.f.indexOf(fmt.charAt(i)) > -1) return true; return false; }
+function pasoEtiqueta(titulo, volver){
+  PASO.titulo = titulo; PASO.volverEtq = volver;
+  var E = etiquetas(PASO.fmt), h = arriba(titulo, volver);
+  h += '<input type="text" id="bqEtq" placeholder="O escriba el nombre (ej. pocket jacket)" oninput="bqEnHoja(this.value)" autocomplete="off">' +
+    '<div id="bqRes"></div><p class="mut">Toque la etiqueta:</p><div class="rejilla">';
+  for (var i = 0; i < E.orden.length; i++) h += '<button onclick="pasoModelo(' + i + ')">' + esc(E.orden[i]) + '</button>';
+  h += '</div>';
+  PASO.etqs = E.orden;
+  abrirHoja(h);
+}
+function bqEnHoja(t){
+  var r = t.length < 2 ? [] : bqBuscar(t, filtrar(PASO.fmt), 6);
+  var h = '';
+  if (r.length) { h = '<div class="lista">'; for (var i = 0; i < r.length; i++) h += botonModelo(r[i]); h += '</div>'; }
+  else if (t.length >= 3) h = '<p class="mut">No encuentro nada parecido. Pruebe con otra palabra o escoja la etiqueta.</p>';
+  $('bqRes').innerHTML = h;
+}
+function filtrar(fmt){ if (!fmt) return CAT.modelos; var o = []; for (var i = 0; i < CAT.modelos.length; i++) if (tieneFmt(CAT.modelos[i], fmt)) o.push(CAT.modelos[i]); return o; }
+function botonModelo(m){
+  var k = CAT.modelos.indexOf(m);
+  return '<button onclick="escogerModelo(' + k + ')">' + esc(m.m) + '<small>' + esc(m.e) + (m.a && m.a.length ? ' · también le dicen: ' + esc(m.a.join(', ')) : '') + '</small></button>';
+}
+function pasoModelo(i){
+  var e = PASO.etqs[i], lista = [];
+  for (var j = 0; j < CAT.modelos.length; j++) { var m = CAT.modelos[j]; if (m.e === e && (!PASO.fmt || tieneFmt(m, PASO.fmt))) lista.push(m); }
+  lista.sort(function(a, b){ return ((b.o > 0) - (a.o > 0)) || a.m.localeCompare(b.m); });
+  var h = arriba(e, 'pasoEtiqueta(PASO.titulo, PASO.volverEtq)') + '<input type="text" placeholder="Filtrar esta lista" oninput="filtrarLista(this.value)" autocomplete="off"><div class="lista" id="lstMod" style="margin-top:10px">';
+  for (var k = 0; k < lista.length; k++) h += botonModelo(lista[k]);
+  h += '</div>';
+  abrirHoja(h);
+}
+function filtrarLista(t){
+  var bs = $('lstMod').getElementsByTagName('button'), n = bqNorm(t);
+  for (var i = 0; i < bs.length; i++) bs[i].style.display = !n || bqNorm(bs[i].textContent).indexOf(n) > -1 ? '' : 'none';
+}
+function escogerModelo(k){ PASO.alEscoger(CAT.modelos[k]); }
+
+
+arrancar();
+</script>
+</body>
+</html>
