@@ -2,949 +2,141 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="robots" content="noindex, nofollow">
-<meta name="theme-color" content="#1a3a63">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Inventario">
-<title>Toma de inventario · Mister Pacas</title>
-<!--
-  MISTER PACAS · Toma física de inventario · página del teléfono · versión 1.1 · 18/12/2026
-  1.1: botón "Paca con código PR-" (escribir el número o escanear el QR). Necesita el Apps Script 1.1.
-  Va en GitHub Pages: novedades/inventario/index.html
-  Lo único que se cambia es la línea  var API = '...'  (la dirección /exec del Apps Script).
-  JavaScript clásico (sin funciones flecha ni plantillas) para que corra en teléfonos viejos.
--->
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>App Clasificación · Cómo registrar el trabajo</title>
 <style>
-  :root{--az:#1a3a63;--az2:#e8eef6;--bg:#f4f6f9;--pa:#fff;--tx:#1d2330;--mut:#6b7280;--bo:#e2e6ec;
-        --ve:#1e7d4f;--ve2:#e3f4ea;--am:#9a6700;--am2:#fff4d6;--ro:#b42318;--ro2:#fde8e6}
+  /* Paleta del sistema de informes: azul marino #1a3a63. Móvil primero. */
+  :root{--az:#1a3a63;--azt:#1a3a63;--az2:#e8eef6;--bo:#d7dde6;--gy:#5f6368;--vd:#1e7e45;--vd2:#e7f5ec;
+        --am:#b45f06;--am2:#fdf3e3;--ro:#c0392b;--bg:#f4f6f9;--pa:#fff;--tx:#222}
+  @media (prefers-color-scheme:dark){
+    /* En oscuro el azul marino no sirve para TEXTO: --azt pasa a un azul claro legible.
+       --az se queda como estaba porque ahi es fondo (cabecera, botones, numeros). */
+    :root{--bg:#141820;--pa:#1c222c;--tx:#e8ecf2;--bo:#2e3744;--az2:#243246;--gy:#9aa5b4;
+          --azt:#8fb3dd;--vd:#5ec07f;--vd2:#17301f;--am:#e0a050;--am2:#2e2410}
+  }
+  @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
   *{box-sizing:border-box}
-  html,body{margin:0;padding:0}
-  body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;background:var(--bg);color:var(--tx);
-       font-size:17px;line-height:1.35;-webkit-text-size-adjust:100%}
-  header{position:-webkit-sticky;position:sticky;top:0;z-index:5;background:var(--az);color:#fff;
-         padding:10px 14px;padding-top:calc(10px + env(safe-area-inset-top));display:flex;align-items:center}
-  header .t{flex:1;font-weight:700;font-size:17px}
-  header .s{font-size:13px;opacity:.85;font-weight:400}
-  header button{background:none;border:1px solid rgba(255,255,255,.55);color:#fff;border-radius:8px;padding:6px 10px;font-size:14px;font-family:inherit}
-  main{padding:12px 12px 120px;max-width:640px;margin:0 auto}
-  .hide{display:none !important}
-  h2{font-size:19px;margin:6px 0 12px}
-  p.mut,.mut{color:var(--mut);font-size:14px}
-  .grande{display:block;width:100%;text-align:left;border:1px solid var(--bo);background:var(--pa);border-radius:12px;
-          padding:16px 14px;margin:0 0 10px;font-size:18px;font-family:inherit;color:var(--tx);cursor:pointer}
-  .grande b{display:block;font-size:19px}
-  .grande span{display:block;color:var(--mut);font-size:14px;margin-top:2px}
-  .grande.pri{background:var(--az);color:#fff;border-color:var(--az)}
-  .grande.pri span{color:#dbe4f0}
-  .rejilla{display:-webkit-box;display:flex;flex-wrap:wrap;margin:0 -4px}
-  .rejilla button{flex:1 1 44%;min-width:44%;margin:4px;border:1px solid var(--bo);background:var(--pa);border-radius:10px;
-          padding:14px 8px;font-size:16px;font-family:inherit;color:var(--tx);cursor:pointer;text-align:center}
-  .rejilla button small{display:block;color:var(--mut);font-size:12px;margin-top:2px}
-  .rejilla button.on{background:var(--az);color:#fff;border-color:var(--az)}
-  .lista button{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid var(--bo);background:var(--pa);
-          padding:14px 12px;font-size:16px;font-family:inherit;color:var(--tx);cursor:pointer}
-  .lista button:first-child{border-radius:10px 10px 0 0}
-  .lista button:last-child{border-radius:0 0 10px 10px;border-bottom:0}
-  .lista button small{display:block;color:var(--mut);font-size:13px}
-  .lista{border:1px solid var(--bo);border-radius:10px;margin-bottom:12px}
-  input[type=text],input[type=tel],textarea{width:100%;font-size:18px;padding:12px;border:1px solid var(--bo);border-radius:10px;
-          font-family:inherit;color:var(--tx);background:#fff;-webkit-appearance:none;appearance:none}
-  textarea{min-height:80px}
-  .btn{display:inline-block;border:1px solid var(--az);background:#fff;color:var(--az);border-radius:10px;padding:12px 16px;
-       font-size:16px;font-family:inherit;cursor:pointer;margin:6px 6px 0 0}
-  .btn.pri{background:var(--az);color:#fff}
-  .btn.ro{border-color:var(--ro);color:var(--ro)}
-  .fila{display:-webkit-box;display:flex;align-items:center}
-  .fila > *{margin-right:8px}
-  .contador{display:-webkit-box;display:flex;align-items:center;justify-content:center;margin:18px 0}
-  .contador button{width:64px;height:64px;border-radius:32px;border:1px solid var(--az);background:#fff;color:var(--az);font-size:30px;font-family:inherit}
-  .contador .n{font-size:44px;font-weight:700;min-width:110px;text-align:center}
-  .rap button{border:1px solid var(--bo);background:#fff;border-radius:8px;padding:8px 12px;margin:0 4px;font-size:15px;font-family:inherit}
-  .caja{background:var(--pa);border:1px solid var(--bo);border-radius:12px;padding:12px;margin-bottom:12px}
-  .ok{background:var(--ve2);border-color:#b8e0c8}
-  .av{background:var(--am2);border-color:#f0d58a}
-  .mal{background:var(--ro2);border-color:#f3b8b2}
-  .lin{display:-webkit-box;display:flex;align-items:center;background:var(--pa);border:1px solid var(--bo);border-radius:10px;padding:10px;margin-bottom:8px}
-  .lin .q{flex:1;min-width:0}
-  .lin .q b{display:block;font-size:15px;overflow-wrap:anywhere}
-  .lin .q small{display:block;color:var(--mut);font-size:13px}
-  .lin .c{display:-webkit-box;display:flex;align-items:center}
-  .lin .c button{width:38px;height:38px;border-radius:19px;border:1px solid var(--bo);background:#fff;font-size:20px;font-family:inherit;color:var(--tx)}
-  .lin .c span{min-width:34px;text-align:center;font-weight:700;font-size:18px}
-  .lin .x{margin-left:6px;color:var(--ro)}
-  .chip{display:inline-block;font-size:12px;padding:2px 8px;border-radius:10px;background:var(--az2);color:var(--az);margin-right:6px;font-weight:600}
-  .chip.am{background:var(--am2);color:var(--am)}
-  .chip.ve{background:var(--ve2);color:var(--ve)}
-  .cod{font-family:Menlo,Consolas,monospace;letter-spacing:1px}
-  .estado{font-size:13px;padding:8px 10px;border-radius:8px;margin-bottom:10px;background:var(--az2);color:var(--az)}
-  .estado.av{background:var(--am2);color:var(--am)}
-  .estado.ok{background:var(--ve2);color:var(--ve)}
-  .pie{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--bo);padding:10px 12px;
-       padding-bottom:calc(10px + env(safe-area-inset-bottom));z-index:6}
-  .pie .btn{margin:0;width:100%}
-  /* Ventana de pasos (sube desde abajo) */
-  #capa{position:fixed;left:0;right:0;top:0;bottom:0;background:rgba(10,20,35,.45);z-index:20}
-  #hoja{position:fixed;left:0;right:0;bottom:0;max-height:92%;overflow:auto;-webkit-overflow-scrolling:touch;background:var(--bg);
-        border-radius:16px 16px 0 0;z-index:21;padding:14px 12px;padding-bottom:calc(20px + env(safe-area-inset-bottom))}
-  #hoja .arriba{display:-webkit-box;display:flex;align-items:center;margin-bottom:10px}
-  #hoja .arriba b{flex:1;font-size:18px}
-  #hoja .arriba button{border:0;background:none;font-size:15px;color:var(--az);font-family:inherit;padding:8px}
-  @media (min-width:700px){#hoja{left:50%;width:640px;margin-left:-320px}}
-  /* Escáner de QR (1.1) */
-  .prfila{display:-webkit-box;display:flex;align-items:center}
-  .prfila .pre{font-size:20px;font-weight:700;margin-right:8px;font-family:Menlo,Consolas,monospace}
-  #camara{position:relative;background:#000;border-radius:12px;overflow:hidden;margin:10px 0}
-  #camara video{display:block;width:100%;max-height:60vh;object-fit:cover}
-  #camara .marco{position:absolute;left:18%;right:18%;top:18%;bottom:18%;border:3px solid rgba(255,255,255,.85);border-radius:12px}
+  body{margin:0;background:var(--bg);color:var(--tx);font-size:17px;line-height:1.5;
+       font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif}
+  .w{max-width:680px;margin:0 auto;padding:0 16px 56px}
 </style>
 </head>
 <body>
-<header>
-  <div class="t" id="titulo">Toma de inventario<div class="s" id="subtitulo">Mister Pacas</div></div>
-  <button id="bSalir" class="hide" onclick="salir()">Cambiar</button>
-</header>
 
-<main>
-  <!-- 1. QUIÉN CUENTA -->
-  <section id="pQuien">
-    <h2>¿Quién cuenta hoy?</h2>
-    <div id="quienes"><p class="mut">Cargando nombres…</p></div>
-    <p class="mut" id="quienError"></p>
-  </section>
+<style>
+  header{background:var(--az);color:#fff;padding:26px 16px 22px;margin-bottom:22px}
+  header .w{padding-bottom:0}
+  header h1{margin:0 0 6px;font-size:23px;line-height:1.25}
+  header p{margin:0;color:#c8d4e3;font-size:14px}
+</style>
+<header><div class="w">
+  <h1>Cómo registrar el trabajo de clasificación</h1>
+  <p>Equipo de clasificación · Mister Pacas · diciembre 2026</p>
+</div></header>
 
-  <!-- 2. DÓNDE -->
-  <section id="pLugar" class="hide">
-    <div id="pendiente"></div>
-    <h2>¿Dónde va a contar?</h2>
-    <div id="lugares"></div>
-    <p class="mut" id="copiado"></p>
-  </section>
+<div class="w">
 
-  <!-- 3. CONTEO -->
-  <section id="pConteo" class="hide">
-    <div id="sync" class="estado">Listo para contar.</div>
-    <button class="grande pri" onclick="flujoSellada()"><b>📦 Paca sellada</b><span>Escoja la etiqueta y el artículo</span></button>
-    <button class="grande" onclick="flujoPr()"><b>🏷️ Paca con código PR-</b><span>Escanee el QR o escriba el número de la etiqueta</span></button>
-    <button class="grande" onclick="flujoCodigo()"><b>🔢 Abierta o media</b><span>Escriba el código que tiene la paca</span></button>
-    <button class="grande" onclick="flujoExceso()"><b>🧺 Exceso</b><span>Ropa suelta por tipo y calidad</span></button>
-    <button class="grande" onclick="flujoBuscar('')"><b>🔎 Buscar por nombre</b><span>Escriba como lo conoce, aunque sea en inglés</span></button>
-    <button class="grande" onclick="flujoNoEncuentro()"><b>❓ No la encuentro</b><span>Anote lo que dice la etiqueta</span></button>
-    <h2 id="tituloLineas">Lo contado</h2>
-    <div id="lineas"></div>
-  </section>
+<style>
+  h2.sec{font-size:19px;color:var(--azt);margin:30px 0 14px;padding-bottom:7px;border-bottom:2px solid var(--az2)}
+  .btn{display:block;background:var(--az);color:#fff;text-decoration:none;border-radius:11px;
+       padding:15px 18px;margin-bottom:11px;font-weight:600}
+  .btn span{display:block;font-weight:400;font-size:13px;color:#c8d4e3;margin-top:3px}
+  .btn.alt{background:var(--pa);color:var(--azt);border:2px solid var(--azt)}
+  .btn.alt span{color:var(--gy)}
+</style>
+<h2 class="sec">Los accesos</h2>
+<a class="btn" href="app.html">
+  🧺 Abrir la App Clasificación
+  <span>Todo el registro de clasificación se hace aquí</span></a>
 
-  <!-- 4. TERMINADO -->
-  <section id="pFin" class="hide">
-    <div id="finCaja"></div>
-    <button class="grande pri" onclick="irLugares()"><b>Contar otro lugar</b></button>
-  </section>
-</main>
+<style>
+  .paso{display:flex;gap:14px;margin-bottom:18px;align-items:flex-start}
+  .n{background:var(--az);color:#fff;width:31px;height:31px;border-radius:50%;flex:none;
+     display:flex;align-items:center;justify-content:center;font-weight:bold;font-size:15px}
+  .paso h3{margin:3px 0 5px;font-size:16px}
+  .paso p{margin:0;font-size:15px;color:var(--gy)}
+  .ojo{background:var(--az2);border-radius:8px;padding:9px 12px;margin-top:8px;
+       font-size:14px;color:var(--tx)}
+</style>
+<h2 class="sec">Usar la app, paso a paso</h2>
 
-<div class="pie hide" id="pie"><button class="btn pri" onclick="terminar()">Terminar este lugar</button></div>
+<div class="paso"><div class="n">1</div><div>
+  <h3>¿Quiénes trabajaron?</h3>
+  <p>Marquen a todas las personas del grupo, incluida la que está registrando.</p>
+</div></div>
 
-<div id="capa" class="hide" onclick="cerrarHoja()"></div>
-<div id="hoja" class="hide"></div>
+<div class="paso"><div class="n">2</div><div>
+  <h3>¿Qué pacas trabajaron?</h3>
+  <p>Escriban parte del nombre y tóquenla para agregarla. Agreguen todas las que hayan
+     trabajado, aunque sean de etiquetas distintas.</p>
+  <div class="ojo">Esto es lo nuevo: antes había que elegir una sola paca aunque hubieran
+     trabajado cuatro.</div>
+</div></div>
 
-<script>
-// ===================== CONEXIÓN CON EL APPS SCRIPT =====================
-// Único dato que hay que cambiar: la dirección /exec de la implementación del Apps Script.
-var API = 'https://script.google.com/macros/s/AKfycbxbG51foZgJ69bDHuOMQqaRTiYBmQkM91k1gqymB5qS0cRHbezuYkwcfUWcbBvkLPX-Ug/exec';
-var VERSION_APP = '1.1';
-var ESPERA_MS = 60000;
-var ENVIAR_TRAS_MS = 4000;      // se envía solo, 4 segundos después del último cambio
+<div class="paso"><div class="n">3</div><div>
+  <h3>Prendas y categorización de cada paca</h3>
+  <p>Por cada paca: si es adulto, niño o mixta, de dónde salió, y las prendas por calidad.</p>
+  <div class="ojo">Las cantidades son <b>de esa paca</b>, no el total del día.</div>
+  <p style="margin-top:10px">Debajo de cada paca está la <b>categorización</b>: qué prendas
+     trae, cuántas y de qué calidad. Por ejemplo <i>Blusas · Premium · 5</i> y
+     <i>Pantalón · AAA · 6</i>. Si falta una prenda en la lista, con
+     <b>«✚ Prenda nueva»</b> la agregan y queda disponible para todos.</p>
+  <div class="ojo">La app avisa si lo categorizado no cuadra con las cantidades de arriba,
+     pero deja guardar igual.</div>
+</div></div>
 
-function leerLocal(k){ try { return window.localStorage.getItem(k) || ''; } catch(e){ return ''; } }
-function guardarLocal(k, v){ try { if (v) window.localStorage.setItem(k, v); else window.localStorage.removeItem(k); } catch(e){} }
+<div class="paso"><div class="n">4</div><div>
+  <h3>Tiempo del grupo</h3>
+  <p>Los minutos de todo el trabajo. No hay que repartirlos: el sistema lo hace solo según las
+     prendas de cada paca.</p>
+</div></div>
 
-// Todo va por POST con texto plano (evita el "preflight" que Apps Script no responde). Nunca se envían cookies.
-function api(accion, cuerpo){
-  var b = { api: accion, contador: YO };
-  for (var k in (cuerpo || {})) if (Object.prototype.hasOwnProperty.call(cuerpo, k)) b[k] = cuerpo[k];
-  if (API.indexOf('/exec') < 0 || API.indexOf('PEGAR') === 0) return Promise.reject(new Error('Falta poner la dirección del Apps Script en la página (var API).'));
-  return pedir(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(b) });
-}
-function pedir(url, o){
-  if (typeof fetch !== 'function') return pedirXHR(url, o);
-  var ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
-  var t = ctrl ? setTimeout(function(){ ctrl.abort(); }, ESPERA_MS) : null;
-  if (ctrl) o.signal = ctrl.signal;
-  o.redirect = 'follow';
-  o.credentials = 'omit';
-  return fetch(url, o).then(function(r){ if (t) clearTimeout(t); return r.text(); }, function(e){
-    if (t) clearTimeout(t);
-    if (e && e.name === 'AbortError') throw new Error('El servidor tardó demasiado en responder.');
-    throw new Error('Sin conexión con el servidor.');
-  }).then(interpretar);
-}
-function pedirXHR(url, o){
-  return new Promise(function(ok, ko){
-    var x = new XMLHttpRequest();
-    x.open(o.method || 'GET', url, true);
-    x.timeout = ESPERA_MS;
-    if (o.headers) for (var h in o.headers) x.setRequestHeader(h, o.headers[h]);
-    x.onload = function(){ try { ok(interpretar(x.responseText)); } catch(e){ ko(e); } };
-    x.onerror = function(){ ko(new Error('Sin conexión con el servidor.')); };
-    x.ontimeout = function(){ ko(new Error('El servidor tardó demasiado en responder.')); };
-    x.send(o.body || null);
-  });
-}
-function interpretar(txt){
-  var j;
-  try { j = JSON.parse(txt); }
-  catch (e) { throw new Error('El servidor respondió algo inesperado. Revise que el Apps Script esté implementado con acceso "Cualquier persona".'); }
-  if (!j.ok) { var er = new Error(j.error || 'Error en el servidor.'); er.servidor = true; throw er; }
-  return j.datos;
-}
+<style>
+  .fin{background:var(--vd2);border-left:4px solid var(--vd);border-radius:0 10px 10px 0;
+       padding:14px 16px;margin:20px 0 6px;font-size:15px}
+  .fin b{color:var(--vd)}
+</style>
+<div class="fin">
+  <b>Para terminar:</b> abajo siempre se ve el resumen — cuántas pacas, cuántas personas,
+  cuántas prendas y a cuántos segundos por prenda van. El botón de guardar se activa solo
+  cuando no falta nada, así que no se puede enviar un registro incompleto.
+  <br><br><b>Al guardar aparece un mensaje listo para WhatsApp.</b> Tóquen
+  «📋 Copiar para WhatsApp» y <b>péguenlo en el grupo de Clasificación</b>.
+</div>
 
-/* ===== MOTOR DE BÚSQUEDA (tolera errores de tipeo) · INICIO ===== */
-var BQ_CANON = {
-  biho: 'buho', bujo: 'buho', buo: 'buho',
-  tshirts: 'tshirt', tshir: 'tshirt', tshirs: 'tshirt', tshi: 'tshirt', camisetas: 'tshirt', camiseta: 'tshirt', playera: 'playera', playeras: 'playera',
-  polos: 'polo', caballito: 'caballo', caballitos: 'caballo', rosa: 'rosado', rosada: 'rosado',
-  ninos: 'nino', nina: 'nino', ninas: 'nino', children: 'nino', kids: 'nino', infantil: 'nino', child: 'nino',
-  ladies: 'mujer', lady: 'mujer', women: 'mujer', woman: 'mujer', womens: 'mujer', mujeres: 'mujer', dama: 'mujer', damas: 'mujer',
-  men: 'hombre', mens: 'hombre', hombres: 'hombre', caballero: 'hombre', caballeros: 'hombre',
-  pr: 'premium', prem: 'premium', premiun: 'premium',
-  jackets: 'chaqueta', jacket: 'chaqueta', jaacket: 'chaqueta', jaket: 'chaqueta', jakets: 'chaqueta', jaquet: 'chaqueta', jacke: 'chaqueta', chaquetas: 'chaqueta', chamarra: 'chaqueta',
-  shorts: 'short', jeans: 'jean', mixta: 'mix', mixto: 'mix', mixtas: 'mix', blusas: 'blusa', vestidos: 'vestido',
-  dress: 'vestido', dresses: 'vestido', big: 'plus', sweatshirts: 'sudadera', sweatshirt: 'sudadera', swetshirts: 'sudadera', swet: 'sudadera',
-  sudaderas: 'sudadera', hooded: 'capucha', hoodie: 'capucha', hoodies: 'capucha', zipper: 'cremallera', zippers: 'cremallera', ziper: 'cremallera', zip: 'cremallera', cierre: 'cremallera',
-  winter: 'invierno', summer: 'verano', medico: 'medico', medicos: 'medico', uniformes: 'uniforme', intimas: 'intima',
-  sports: 'sport', deportiva: 'sport', deportivo: 'sport', deportivas: 'sport', deportivos: 'sport',
-  miamix: 'miami', amarrillo: 'amarillo', sasma: 'sasama', sassama: 'sasama'
-};
-var BQ_FUERA = { de: 1, del: 1, la: 1, el: 1, los: 1, las: 1, y: 1, con: 1, en: 1, para: 1, paca: 1, pacas: 1, media: 1, medias: 1,
-  saco: 1, sin: 1, codigo: 1, lbs: 1, lb: 1, libras: 1, kg: 1, codigos: 1, oaca: 1, pedia: 1, paka: 1, size: 1, talla: 1, tallas: 1, a: 1, o: 1, mix: 0 };
+<style>
+  .cambio{background:var(--pa);border:1px solid var(--bo);border-radius:11px;
+          padding:15px 17px;margin-bottom:12px}
+  .cambio h3{margin:0 0 6px;font-size:16px;color:var(--azt)}
+  .cambio p{margin:0;font-size:15px;color:var(--gy)}
+</style>
+<h2 class="sec">Tres cosas que tener presentes</h2>
 
-function bqNorm(t) {
-  return String(t == null ? '' : t).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
-    .replace(/\bt\s*-?\s*shirts?\b/g, 'tshirt').replace(/\bml\b/g, 'manga larga').replace(/\bmc\b/g, 'manga corta')
-    .replace(/\d{10}(-[ab])?/g, ' ').replace(/(\d+)\s*(lbs?|libras?|lib|kg)\b/g, '$1').replace(/[^a-z0-9]+/g, ' ').replace(/\s+/g, ' ').trim();
-}
-function bqTok(t) {
-  var out = [];
-  bqNorm(t).split(' ').forEach(function (w) {
-    if (!w || BQ_FUERA[w] === 1) return;
-    if (/^\d+(lbs?|kg|lb|libras)?$/.test(w) && !/^\d{2,3}(lbs?)?$/.test(w)) return;
-    var c = BQ_CANON[w] || w;
-    if (!BQ_CANON[w] && c.length > 4 && /s$/.test(c)) c = c.slice(0, -1);
-    out.push(c);
-  });
-  return out;
-}
-function bqLev(a, b) {
-  if (Math.abs(a.length - b.length) > 2) return 9;
-  var p = [], pp = [], i, j;
-  for (j = 0; j <= b.length; j++) p[j] = j;
-  for (i = 1; i <= a.length; i++) {
-    var q = [i];
-    for (j = 1; j <= b.length; j++) {
-      q[j] = Math.min(p[j] + 1, q[j - 1] + 1, p[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
-      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) q[j] = Math.min(q[j], pp[j - 2] + 1);  // letras cambiadas de lugar
-    }
-    pp = p; p = q;
-  }
-  return p[b.length];
-}
-function bqPar(qt, it) {
-  if (qt === it) return 3;
-  if (qt.length >= 3 && it.indexOf(qt) === 0) return 2.2;
-  if (it.length >= 4 && qt.indexOf(it) === 0) return 1.6;
-  var d = bqLev(qt, it);
-  if (qt.length >= 5 && d <= 1) return 1.8;
-  if (qt.length >= 8 && d <= 2) return 1.4;
-  return 0;
-}
-/** Prepara la lista: cada modelo con sus palabras (nombre, etiqueta y alias). */
-function bqPreparar(modelos) {
-  modelos.forEach(function (m) {
-    var pal = {};
-    bqTok(m.m + ' ' + m.e).forEach(function (w) { pal[w] = 1; });
-    (m.a || []).forEach(function (a) { bqTok(a).forEach(function (w) { pal[w] = 1; }); });
-    m._t = Object.keys(pal);
-    m._e = bqTok(m.e);
-  });
-}
-/** Devuelve los mejores modelos para lo que escribieron. */
-function bqBuscar(texto, modelos, max) {
-  var q = bqTok(texto);
-  if (!q.length) return [];
-  var res = [];
-  modelos.forEach(function (m) {
-    var s = 0, hits = 0, falta = 0;
-    q.forEach(function (w) {
-      var mejor = 0;
-      for (var i = 0; i < m._t.length; i++) { var v = bqPar(w, m._t[i]); if (v > mejor) mejor = v; if (mejor === 3) break; }
-      if (mejor > 0) { hits++; s += mejor; } else if (!/^\d/.test(w)) falta++;
-    });
-    if (!hits) return;
-    var etqOk = m._e.length && m._e.every(function (e) { return q.indexOf(e) > -1; });
-    var puntos = s - falta * 1.2 + (etqOk ? 1.5 : 0) - m._t.length * 0.04 + (m.o > 0 ? 0.3 : 0);
-    if (hits >= Math.ceil(q.length * 0.5)) res.push({ m: m, p: puntos });
-  });
-  res.sort(function (a, b) { return b.p - a.p; });
-  return res.slice(0, max || 8).map(function (r) { return r.m; });
-}
-/* ===== MOTOR DE BÚSQUEDA · FIN ===== */
+<div class="cambio">
+  <h3>Ya no se usa el formulario de Google</h3>
+  <p>Desde ahora <b>todo el registro de clasificación se hace en la app</b>. Si tenían el
+     formulario guardado en el celular, bórrenlo: un mismo trabajo registrado dos veces se
+     cuenta dos veces y nadie se da cuenta.</p>
+</div>
 
-// ===================== ESTADO =====================
-var YO = '';                 // quién cuenta
-var CAT = null;              // catálogo: modelos, codigos, lugares, excesos, copiado
-var COD_BASE = {}, COD_LIVE = {};
-var REG = {};                // registro de pacas con código PR- (1.1): REG['PR-00012'] = {p, m, e, s, c, a}
-var C = null;                // conteo en curso {id, inicio, zona, lugar, lineas:[], cerrar, enviadoHasta}
-var RELOJ = null, ENVIANDO = false, OTRA_VEZ = false;
-var QUE_TXT = { SELLADA: 'Paca sellada', ABIERTA: 'Abierta (saco)', MEDIA: 'Media paca', EXCESO: 'Exceso', NO_ENCONTRADA: 'No la encontré' };
+<div class="cambio">
+  <h3>Hay un origen nuevo: «Ropa lavada»</h3>
+  <p>La ropa que vuelve de lavar ya no va en «Otro» escrita a mano. Elijan «Ropa lavada» y
+     después la etiqueta y el nombre de la paca de la que salió.</p>
+</div>
 
-function $(id){ return document.getElementById(id); }
-function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
-function show(id, v){ var el = $(id); el.className = el.className.replace(/\s*\bhide\b/g, '') + (v ? '' : ' hide'); }
-function pagina(id){
-  var ps = ['pQuien', 'pLugar', 'pConteo', 'pFin'];
-  for (var i = 0; i < ps.length; i++) show(ps[i], ps[i] === id);
-  show('pie', id === 'pConteo');
-  show('bSalir', id !== 'pQuien');
-  window.scrollTo(0, 0);
-}
-function nuevoId(){ return 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
-function hora(ms){ var d = new Date(ms); return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); }
+<div class="cambio">
+  <h3>«Mixta» ya cuenta bien</h3>
+  <p>Cuando una paca trae ropa de adulto y de niño junta, elijan «Mixta». Antes esos registros
+     quedaban sin meta de velocidad y bajaban el promedio de quien los hacía. Ya está corregido.</p>
+</div>
 
-// Guardar en el teléfono (para no perder nada si se cierra la página o se va el internet)
-function guardarConteo(){ guardarLocal('ti_conteo', C ? JSON.stringify(C) : ''); }
-function leerConteo(){ try { var x = JSON.parse(leerLocal('ti_conteo') || 'null'); return x && x.id ? x : null; } catch(e){ return null; } }
+<style>
+  .pie{margin-top:34px;padding-top:16px;border-top:1px solid var(--bo);
+       font-size:14px;color:var(--gy)}
+</style>
+<p class="pie">Cualquier duda o algo que no cuadre, avisen a Carlos.</p>
 
-// ===================== 1. QUIÉN =====================
-function arrancar(){
-  var antes = leerLocal('ti_quien');
-  api('contadores').then(function(nombres){
-    pintarQuienes(nombres);
-    guardarLocal('ti_nombres', JSON.stringify(nombres));
-  }, function(e){
-    var guardados = [];
-    try { guardados = JSON.parse(leerLocal('ti_nombres') || '[]'); } catch(x){}
-    if (guardados.length) { pintarQuienes(guardados); $('quienError').textContent = 'Sin conexión: uso la lista guardada en el teléfono.'; }
-    else { $('quienes').innerHTML = ''; $('quienError').textContent = e.message; }
-  });
-  if (antes) $('subtitulo').textContent = 'La última vez contó ' + antes;
-}
-function pintarQuienes(nombres){
-  var h = '';
-  for (var i = 0; i < nombres.length; i++) h += '<button class="grande" onclick="elegirQuien(' + i + ')"><b>' + esc(nombres[i]) + '</b></button>';
-  $('quienes').innerHTML = h || '<p class="mut">No hay nombres en la hoja CONTADORES.</p>';
-  window._NOMBRES = nombres;
-}
-function elegirQuien(i){
-  YO = window._NOMBRES[i];
-  guardarLocal('ti_quien', YO);
-  $('subtitulo').textContent = YO;
-  cargarCatalogo();
-}
-function salir(){
-  if (C && C.lineas.length && !confirm('Lo contado queda guardado en este teléfono. ¿Cambiar de persona?')) return;
-  YO = ''; $('subtitulo').textContent = 'Mister Pacas'; pagina('pQuien');
-}
-
-// ===================== CATÁLOGO =====================
-function cargarCatalogo(){
-  pagina('pLugar');
-  $('lugares').innerHTML = '<p class="mut">Cargando la lista de artículos…</p>';
-  api('inicio').then(function(cat){
-    guardarLocal('ti_cat', JSON.stringify(cat));
-    usarCatalogo(cat);
-  }, function(e){
-    var viejo = null;
-    try { viejo = JSON.parse(leerLocal('ti_cat') || 'null'); } catch(x){}
-    if (viejo && viejo.modelos && !e.servidor) { usarCatalogo(viejo); $('copiado').textContent += ' · Sin conexión: uso la lista guardada en el teléfono.'; }
-    else $('lugares').innerHTML = '<div class="caja mal">' + esc(e.message) + '</div><button class="btn pri" onclick="cargarCatalogo()">Intentar de nuevo</button>';
-  });
-}
-function usarCatalogo(cat){
-  CAT = cat;
-  bqPreparar(CAT.modelos);
-  COD_BASE = {}; COD_LIVE = {};
-  for (var i = 0; i < CAT.codigos.length; i++) {
-    var k = CAT.codigos[i];
-    COD_BASE[k.c] = k;
-    if (k.l && k.l !== k.c) COD_LIVE[k.l] = k;
-  }
-  REG = {};
-  for (var j = 0; j < (CAT.registro || []).length; j++) REG[CAT.registro[j].p] = CAT.registro[j];
-  $('copiado').textContent = CAT.copiado ? 'Artículos copiados de Zoho el ' + CAT.copiado + '.' : '';
-  irLugares();
-}
-function irLugares(){
-  pagina('pLugar');
-  var g = leerConteo();
-  if (g && g.lineas.length && !g.cerrado) {
-    $('pendiente').innerHTML = '<div class="caja av"><b>Tiene un conteo sin terminar</b><br>' + esc(g.lugar) + ' · ' + g.lineas.length +
-      ' líneas · empezó ' + hora(g.inicio) + '<br><button class="btn pri" onclick="seguirLocal()">Seguir ese conteo</button></div>';
-  } else $('pendiente').innerHTML = '';
-  var h = '', zona = '', L = CAT.lugares || [];
-  for (var i = 0; i < L.length; i++) {
-    if (L[i].zona !== zona) { if (zona) h += '</div>'; zona = L[i].zona; h += '<p class="mut"><b>' + esc(zona) + '</b></p><div class="rejilla">'; }
-    h += '<button onclick="elegirLugar(' + i + ')">' + esc(L[i].lugar) + '</button>';
-  }
-  if (zona) h += '</div>';
-  $('lugares').innerHTML = h || '<p class="mut">No hay lugares en la hoja LUGARES.</p>';
-}
-function seguirLocal(){ C = leerConteo(); abrirConteo(); }
-function elegirLugar(i){
-  var L = CAT.lugares[i];
-  var g = leerConteo();
-  if (g && g.lineas.length && !g.cerrado && g.lugar !== L.lugar &&
-      !confirm('Tiene un conteo sin terminar en ' + g.lugar + '. Si empieza otro, ese queda solo en la hoja tal como se envió. ¿Empezar en ' + L.lugar + '?')) return;
-  if (g && !g.cerrado && g.lugar === L.lugar && g.contador === YO) { C = g; abrirConteo(); return; }
-  // ¿Hay un conteo sin terminar de este lugar en la hoja (por ejemplo, de otro teléfono)?
-  $('lugares').innerHTML = '<p class="mut">Revisando ' + esc(L.lugar) + '…</p>';
-  api('abiertos', { lugar: L.lugar }).then(function(ab){
-    if (ab && ab.length) ofrecerSeguir(L, ab); else empezar(L);
-  }, function(){ empezar(L); });
-}
-function ofrecerSeguir(L, ab){
-  var h = '<div class="caja av"><b>' + esc(L.lugar) + ' ya tiene un conteo sin terminar</b></div>';
-  for (var i = 0; i < ab.length; i++) h += '<button class="grande" onclick="seguirServidor(\'' + esc(ab[i].id) + '\')"><b>Seguir el de ' +
-    esc(ab[i].contador) + '</b><span>' + ab[i].lineas + ' líneas · último envío ' + (ab[i].enviado ? hora(ab[i].enviado) : '—') + '</span></button>';
-  h += '<button class="grande" onclick="empezarIdx(\'' + esc(L.lugar) + '\')"><b>Empezar uno nuevo</b><span>Úselo solo si están contando otra parte del lugar</span></button>';
-  $('lugares').innerHTML = h;
-}
-function empezarIdx(lugar){ for (var i = 0; i < CAT.lugares.length; i++) if (CAT.lugares[i].lugar === lugar) return empezar(CAT.lugares[i]); }
-function seguirServidor(id){
-  $('lugares').innerHTML = '<p class="mut">Trayendo el conteo…</p>';
-  api('conteo', { conteo_id: id }).then(function(c){
-    C = { id: c.id, inicio: c.inicio, zona: c.zona, lugar: c.lugar, contador: YO, lineas: c.lineas || [], cambios: 0, enviados: 0 };
-    guardarConteo(); abrirConteo();
-  }, function(e){ alert(e.message); irLugares(); });
-}
-function empezar(L){
-  C = { id: nuevoId(), inicio: Date.now(), zona: L.zona, lugar: L.lugar, contador: YO, lineas: [], cambios: 0, enviados: 0 };
-  guardarConteo(); abrirConteo();
-}
-
-// ===================== 3. CONTEO =====================
-function abrirConteo(){
-  pagina('pConteo');
-  $('subtitulo').textContent = YO + ' · ' + C.lugar;
-  pintarLineas();
-  pintarSync();
-}
-function pintarLineas(){
-  var h = '', u = 0;
-  for (var i = C.lineas.length - 1; i >= 0; i--) {
-    var l = C.lineas[i]; u += l.cant;
-    var det = QUE_TXT[l.que] + (l.pr ? ' · <span class="chip ve cod">' + esc(l.pr) + '</span>' : '') + (l.codigo ? ' · <span class="cod">' + esc(l.codigo) + '</span>' : '') +
-      (l.sinCodigo ? ' · sin código' : '') + (l.nota ? ' · ' + esc(l.nota) : '');
-    var aviso = l.aviso ? '<small><span class="chip am">' + esc(l.aviso) + '</span></small>' : '';
-    h += '<div class="lin"><div class="q"><b>' + esc(l.modelo || '(sin artículo)') + '</b><small>' + det + '</small>' + aviso + '</div>' +
-      '<div class="c"><button onclick="cambiar(\'' + l.id + '\',-1)">−</button><span>' + l.cant + '</span>' +
-      '<button onclick="cambiar(\'' + l.id + '\',1)">+</button><button class="x" onclick="quitar(\'' + l.id + '\')">✕</button></div></div>';
-  }
-  $('lineas').innerHTML = h || '<p class="mut">Todavía no ha contado nada aquí.</p>';
-  $('tituloLineas').textContent = 'Lo contado: ' + u + (u === 1 ? ' unidad' : ' unidades');
-}
-function buscarLinea(id){ for (var i = 0; i < C.lineas.length; i++) if (C.lineas[i].id === id) return i; return -1; }
-function cambiar(id, d){
-  var i = buscarLinea(id); if (i < 0) return;
-  var l = C.lineas[i];
-  if (l.cant + d < 1) return quitar(id);
-  if (l.pr && d > 0) { alert('Cada código PR- es una sola paca. Para otra paca, escanee su propio código.'); return; }
-  if ((l.que === 'ABIERTA' || l.que === 'MEDIA') && l.codigo && d > 0 &&
-      !confirm('Cada paca abierta tiene su propio código. ¿Seguro que hay otra con el código ' + l.codigo + '?')) return;
-  l.cant += d; huboCambio();
-}
-function quitar(id){
-  var i = buscarLinea(id); if (i < 0) return;
-  if (!confirm('¿Quitar "' + (C.lineas[i].modelo || '') + '"?')) return;
-  C.lineas.splice(i, 1); huboCambio();
-}
-/** Agrega una línea; si ya hay una igual (misma cosa, sin código), suma. */
-function agregar(l){
-  l.id = 'l' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
-  l.hora = Date.now();
-  if (!l.codigo && !l.sinCodigo && !l.pr) {
-    for (var i = 0; i < C.lineas.length; i++) {
-      var o = C.lineas[i];
-      if (o.que === l.que && o.modelo === l.modelo && !o.codigo && !o.sinCodigo && !o.pr && (o.nota || '') === (l.nota || '')) {
-        o.cant += l.cant; o.hora = l.hora; cerrarHoja(); huboCambio(); avisar('Sumé ' + l.cant + ' a ' + l.modelo + ' (ahora ' + o.cant + ')');
-        return;
-      }
-    }
-  }
-  C.lineas.push(l); cerrarHoja(); huboCambio(); avisar('Agregué ' + l.cant + ' · ' + l.modelo);
-}
-function avisar(t){ $('sync').className = 'estado ok'; $('sync').textContent = '✓ ' + t; }
-
-// ===================== ENVÍO AUTOMÁTICO =====================
-function huboCambio(){
-  C.cambios = (C.cambios || 0) + 1;
-  guardarConteo(); pintarLineas();
-  if (RELOJ) clearTimeout(RELOJ);
-  RELOJ = setTimeout(enviar, ENVIAR_TRAS_MS);
-}
-function pintarSync(msg, clase){
-  var pend = (C.cambios || 0) !== (C.enviados || 0);
-  $('sync').className = 'estado ' + (clase || (pend ? 'av' : 'ok'));
-  $('sync').textContent = msg || (pend ? 'Guardado en el teléfono. Se envía a la hoja apenas haya internet.' :
-    (C.enviadoA ? '✓ Todo enviado a la hoja (' + hora(C.enviadoA) + ').' : 'Listo para contar.'));
-}
-function enviar(cerrar){
-  if (RELOJ) { clearTimeout(RELOJ); RELOJ = null; }
-  if (ENVIANDO) { OTRA_VEZ = true; return Promise.resolve(null); }
-  ENVIANDO = true;
-  var marca = C.cambios || 0, este = C;
-  var cuerpo = { conteo: { id: este.id, inicio: este.inicio, zona: este.zona, lugar: este.lugar, cerrar: !!cerrar, version: VERSION_APP,
-    lineas: este.lineas.map(function(l){ return { id: l.id, que: l.que, etq: l.etq, modelo: l.modelo, codigo: l.codigo || '', cant: l.cant,
-      nota: l.nota || '', hora: l.hora, sinCodigo: !!l.sinCodigo, pr: l.pr || '' }; }) } };
-  return api('guardar', cuerpo).then(function(r){
-    ENVIANDO = false;
-    este.enviados = marca; este.enviadoA = Date.now();
-    if (cerrar) este.cerrado = true;
-    if (este === C) { guardarConteo(); if (!cerrar) pintarSync(); }
-    if (OTRA_VEZ) { OTRA_VEZ = false; enviar(); }
-    return r;
-  }, function(e){
-    ENVIANDO = false;
-    if (este === C && !cerrar) { pintarSync(e.servidor ? 'La hoja no aceptó el envío: ' + e.message : null, e.servidor ? 'av' : null); RELOJ = setTimeout(enviar, 30000); }
-    throw e;
-  });
-}
-
-// ===================== TERMINAR =====================
-function terminar(){
-  var t = {}, u = 0;
-  for (var i = 0; i < C.lineas.length; i++) { var l = C.lineas[i]; t[l.que] = (t[l.que] || 0) + l.cant; u += l.cant; }
-  var h = '<div class="arriba"><b>Terminar ' + esc(C.lugar) + '</b><button onclick="cerrarHoja()">Volver</button></div>';
-  h += '<div class="caja"><b>' + u + ' unidades</b><br>';
-  for (var k in QUE_TXT) if (t[k]) h += QUE_TXT[k] + ': ' + t[k] + '<br>';
-  h += '</div><p>¿Ya contó <b>todo</b> lo que hay en ' + esc(C.lugar) + '? Después de terminar ya no se puede agregar aquí.</p>' +
-    '<button class="grande pri" onclick="terminarSi()"><b>Sí, terminé</b></button><button class="grande" onclick="cerrarHoja()"><b>Todavía no</b></button>';
-  abrirHoja(h);
-}
-function terminarSi(){
-  $('hoja').innerHTML = '<p>Enviando a la hoja…</p>';
-  var este = C;
-  enviar(true).then(function(r){
-    cerrarHoja();
-    var h = '<div class="caja ok"><b>✓ ' + esc(este.lugar) + ' terminado</b><br>' + (r ? r.unidades + ' unidades en ' + r.lineas + ' líneas.' : '') + '</div>';
-    if (r && r.avisos && r.avisos.length) {
-      h += '<div class="caja av"><b>Códigos para revisar (no hace falta volver a contar):</b><br>';
-      for (var i = 0; i < r.avisos.length; i++) h += '<span class="cod">' + esc(r.avisos[i]) + '</span><br>';
-      h += '</div>';
-    }
-    $('finCaja').innerHTML = h;
-    C = null; guardarConteo();
-    $('subtitulo').textContent = YO;
-    pagina('pFin');
-  }, function(e){
-    cerrarHoja();
-    pintarSync('No se pudo terminar: ' + e.message + ' Lo contado sigue guardado en el teléfono; intente de nuevo con internet.', 'av');
-  });
-}
-
-// ===================== HOJA DE PASOS =====================
-function abrirHoja(html){ $('hoja').innerHTML = html; show('capa', true); show('hoja', true); $('hoja').scrollTop = 0; }
-function cerrarHoja(){ if (typeof pararCamara === 'function' && CAM.stream) pararCamara(); show('capa', false); show('hoja', false); $('hoja').innerHTML = ''; }
-function arriba(t, volver){ return '<div class="arriba"><b>' + esc(t) + '</b>' + (volver ? '<button onclick="' + volver + '">‹ Atrás</button>' : '') +
-  '<button onclick="cerrarHoja()">Cerrar</button></div>'; }
-
-// Paso común: escoger la cantidad
-var PASO = {};
-function pasoCantidad(titulo, detalle, volver){
-  PASO.cant = 1;
-  abrirHoja(arriba(titulo, volver) + (detalle ? '<p class="mut">' + detalle + '</p>' : '') + '<p>¿Cuántas hay?</p>' +
-    '<div class="contador"><button onclick="sumar(-1)">−</button><div class="n" id="nCant">1</div><button onclick="sumar(1)">+</button></div>' +
-    '<div class="fila rap" style="justify-content:center"><button onclick="sumar(5)">+5</button><button onclick="sumar(10)">+10</button><button onclick="ponerCant(1)">Volver a 1</button></div>' +
-    '<button class="grande pri" style="margin-top:18px" onclick="PASO.listo(PASO.cant)"><b>Agregar</b></button>');
-}
-function sumar(d){ PASO.cant = Math.max(1, Math.min(999, PASO.cant + d)); $('nCant').textContent = PASO.cant; }
-function ponerCant(n){ PASO.cant = n; $('nCant').textContent = n; }
-
-// ===================== ESCOGER ARTÍCULO (etiqueta → modelo) =====================
-// PASO.fmt: 'P' (sellada), 'SM' (abierta/media) o '' (todos). PASO.alEscoger(modelo)
-function etiquetas(fmt){
-  var c = {}, orden = [];
-  for (var i = 0; i < CAT.modelos.length; i++) {
-    var m = CAT.modelos[i];
-    if (fmt && !tieneFmt(m, fmt)) continue;
-    if (!c[m.e]) { c[m.e] = { n: 0, hay: 0 }; orden.push(m.e); }
-    c[m.e].n++; if (m.o > 0) c[m.e].hay++;
-  }
-  orden.sort(function(a, b){ return (c[b].hay - c[a].hay) || a.localeCompare(b); });
-  return { orden: orden, c: c };
-}
-function tieneFmt(m, fmt){ for (var i = 0; i < fmt.length; i++) if (m.f.indexOf(fmt.charAt(i)) > -1) return true; return false; }
-function pasoEtiqueta(titulo, volver){
-  PASO.titulo = titulo; PASO.volverEtq = volver;
-  var E = etiquetas(PASO.fmt), h = arriba(titulo, volver);
-  h += '<input type="text" id="bqEtq" placeholder="O escriba el nombre (ej. pocket jacket)" oninput="bqEnHoja(this.value)" autocomplete="off">' +
-    '<div id="bqRes"></div><p class="mut">Toque la etiqueta:</p><div class="rejilla">';
-  for (var i = 0; i < E.orden.length; i++) h += '<button onclick="pasoModelo(' + i + ')">' + esc(E.orden[i]) + '</button>';
-  h += '</div>';
-  PASO.etqs = E.orden;
-  abrirHoja(h);
-}
-function bqEnHoja(t){
-  var r = t.length < 2 ? [] : bqBuscar(t, filtrar(PASO.fmt), 6);
-  var h = '';
-  if (r.length) { h = '<div class="lista">'; for (var i = 0; i < r.length; i++) h += botonModelo(r[i]); h += '</div>'; }
-  else if (t.length >= 3) h = '<p class="mut">No encuentro nada parecido. Pruebe con otra palabra o escoja la etiqueta.</p>';
-  $('bqRes').innerHTML = h;
-}
-function filtrar(fmt){ if (!fmt) return CAT.modelos; var o = []; for (var i = 0; i < CAT.modelos.length; i++) if (tieneFmt(CAT.modelos[i], fmt)) o.push(CAT.modelos[i]); return o; }
-function botonModelo(m){
-  var k = CAT.modelos.indexOf(m);
-  return '<button onclick="escogerModelo(' + k + ')">' + esc(m.m) + '<small>' + esc(m.e) + (m.a && m.a.length ? ' · también le dicen: ' + esc(m.a.join(', ')) : '') + '</small></button>';
-}
-function pasoModelo(i){
-  var e = PASO.etqs[i], lista = [];
-  for (var j = 0; j < CAT.modelos.length; j++) { var m = CAT.modelos[j]; if (m.e === e && (!PASO.fmt || tieneFmt(m, PASO.fmt))) lista.push(m); }
-  lista.sort(function(a, b){ return ((b.o > 0) - (a.o > 0)) || a.m.localeCompare(b.m); });
-  var h = arriba(e, 'pasoEtiqueta(PASO.titulo, PASO.volverEtq)') + '<input type="text" placeholder="Filtrar esta lista" oninput="filtrarLista(this.value)" autocomplete="off"><div class="lista" id="lstMod" style="margin-top:10px">';
-  for (var k = 0; k < lista.length; k++) h += botonModelo(lista[k]);
-  h += '</div>';
-  abrirHoja(h);
-}
-function filtrarLista(t){
-  var bs = $('lstMod').getElementsByTagName('button'), n = bqNorm(t);
-  for (var i = 0; i < bs.length; i++) bs[i].style.display = !n || bqNorm(bs[i].textContent).indexOf(n) > -1 ? '' : 'none';
-}
-function escogerModelo(k){ PASO.alEscoger(CAT.modelos[k]); }
-
-// ===================== FLUJO: PACA SELLADA =====================
-function flujoSellada(){
-  PASO = { fmt: 'P' };
-  PASO.alEscoger = function(m){
-    PASO.listo = function(n){ agregar({ que: 'SELLADA', etq: m.e, modelo: m.m, cant: n }); };
-    pasoCantidad('Paca sellada', esc(m.m), 'flujoSellada()');
-  };
-  pasoEtiqueta('Paca sellada: ¿qué etiqueta?', '');
-}
-
-// ===================== FLUJO: ABIERTA O MEDIA (CÓDIGO) =====================
-function flujoCodigo(modeloFijo){
-  PASO = { fijo: modeloFijo || null };
-  var h = arriba('Abierta o media') + (modeloFijo ? '<p class="mut">' + esc(modeloFijo.m) + '</p>' : '') +
-    '<p>Escriba el código de la paca (10 números):</p>' +
-    '<input type="tel" id="inCod" inputmode="numeric" maxlength="14" placeholder="Ej. 2910261720" class="cod" autocomplete="off" onkeyup="if(event.keyCode===13)leerCodigo()">' +
-    '<div class="fila" style="margin-top:6px"><button class="btn pri" onclick="leerCodigo()">Buscar código</button>' +
-    '<button class="btn" onclick="sinCodigo()">No tiene código</button></div><div id="codRes" style="margin-top:12px"></div>';
-  abrirHoja(h);
-  setTimeout(function(){ var el = $('inCod'); if (el) el.focus(); }, 250);
-}
-function limpiarCodigo(t){
-  var c = String(t || '').toUpperCase().replace(/\s+/g, '').replace(/-(A|B)$/, '').replace(/[^0-9]/g, '');
-  if (/^\d{9}$/.test(c)) c = '0' + c;
-  return c;
-}
-function codigoPosible(c){
-  var m = /^(\d{2})(\d{2})(\d{2})(\d{2})(\d{2})$/.exec(c);
-  if (!m) return false;
-  var d = +m[1], mes = +m[2], a = 2000 + (+m[3]), h = +m[4], mi = +m[5];
-  if (mes < 1 || mes > 12 || h > 23 || mi > 59 || d < 1) return false;
-  return d <= new Date(a, mes, 0).getDate();
-}
-function leerCodigo(){
-  var c = limpiarCodigo($('inCod').value), r = $('codRes');
-  if (c.length !== 10) { r.innerHTML = '<div class="caja mal">El código tiene 10 números (día, mes, año, hora y minuto). Usted escribió ' + c.length + '.</div>'; return; }
-  if (!codigoPosible(c)) { r.innerHTML = '<div class="caja mal">Ese código no puede ser: no es una fecha y hora posible (DD MM AA HH MM). Revise los números.</div>' +
-      '<button class="btn" onclick="codigoIgual(\'' + c + '\',\'El código no es una fecha y hora posible\')">Está escrito así en la paca</button>'; return; }
-  for (var i = 0; i < C.lineas.length; i++) if (C.lineas[i].codigo === c) {
-    r.innerHTML = '<div class="caja av">Este código ya está contado aquí (' + esc(C.lineas[i].modelo) + '). Si es la otra mitad de la misma paca, siga.</div>' +
-      '<button class="btn" onclick="codigoSigue(\'' + c + '\')">Es otra mitad, seguir</button>';
-    return;
-  }
-  codigoSigue(c);
-}
-function codigoSigue(c){
-  var k = COD_BASE[c], live = false;
-  if (!k && COD_LIVE[c]) { k = COD_LIVE[c]; live = true; }
-  if (!k) {
-    $('codRes').innerHTML = '<div class="caja av">No encuentro el código <span class="cod">' + c + '</span> en PACAS APERTURADAS. Revise los números; si está bien escrito, guárdelo igual y escoja el artículo.</div>' +
-      '<button class="btn pri" onclick="codigoIgual(\'' + c + '\',\'No está en PACAS APERTURADAS\')">Está bien escrito, seguir</button>';
-    return;
-  }
-  PASO.codigo = live ? k.c : c;
-  PASO.aviso = live ? 'Escribió el código del en vivo (' + c + ')' : '';
-  PASO.pa = k;
-  var fuera = k.s && ['Mostrando', 'Revisar', 'Apartado', 'Proceso de Compra'].indexOf(k.s) < 0;
-  var h = '<div class="caja ' + (fuera ? 'av' : 'ok') + '"><b>' + esc(k.n) + '</b><br>' + esc(k.e) + ' · <span class="cod">' + esc(PASO.codigo) + '</span>' +
-    (k.s ? '<br>Estado en la hoja: ' + esc(k.s) : '') + (live ? '<br>Ese era el código del en vivo; la paca es la <span class="cod">' + esc(k.c) + '</span>.' : '') +
-    (fuera ? '<br><b>Según la hoja ya no debería estar aquí.</b> Cuéntela igual si la tiene enfrente.' : '') + '</div>';
-  $('codRes').innerHTML = h + '<p>¿Qué artículo de Zoho es?</p><div id="candidatos"></div>';
-  var cands = PASO.fijo ? [PASO.fijo] : bqBuscar(k.e + ' ' + k.n, filtrar('SM'), 3);
-  pintarCandidatos(cands);
-}
-function codigoIgual(c, aviso){
-  PASO.codigo = c; PASO.aviso = aviso; PASO.pa = null;
-  $('codRes').innerHTML = '<p>¿Qué artículo de Zoho es?</p><div id="candidatos"></div>';
-  pintarCandidatos(PASO.fijo ? [PASO.fijo] : []);
-}
-function sinCodigo(){
-  PASO.codigo = ''; PASO.aviso = ''; PASO.pa = null; PASO.sinCodigo = true;
-  $('codRes').innerHTML = '<p>Anote el color del saco o algo que la distinga (opcional):</p><input type="text" id="inNota" placeholder="Ej. saco morado y negro" autocomplete="off">' +
-    '<p>¿Qué artículo de Zoho es?</p><div id="candidatos"></div>';
-  pintarCandidatos(PASO.fijo ? [PASO.fijo] : []);
-}
-function pintarCandidatos(cands){
-  PASO.cands = cands;
-  var h = '';
-  if (cands.length) {
-    h += '<div class="lista">';
-    for (var i = 0; i < cands.length; i++) h += '<button onclick="escogerCand(' + i + ')">' + esc(cands[i].m) + '<small>' + esc(cands[i].e) + (i === 0 && !PASO.fijo ? ' · el más parecido' : '') + '</small></button>';
-    h += '</div>';
-  }
-  h += '<button class="btn" onclick="otroArticulo()">' + (cands.length ? 'Es otro artículo' : 'Escoger artículo') + '</button>';
-  $('candidatos').innerHTML = h;
-}
-function escogerCand(i){ elegirEnteraMedia(PASO.cands[i]); }
-function otroArticulo(){
-  var guardado = { codigo: PASO.codigo, aviso: PASO.aviso, pa: PASO.pa, sinCodigo: PASO.sinCodigo, nota: $('inNota') ? $('inNota').value : '' };
-  PASO.fmt = 'SM';
-  PASO.alEscoger = function(m){ for (var k in guardado) PASO[k] = guardado[k]; elegirEnteraMedia(m); };
-  pasoEtiqueta('¿Qué artículo es?', '');
-}
-function elegirEnteraMedia(m){
-  if ($('inNota')) PASO.nota = $('inNota').value;
-  PASO.m = m;
-  var h = arriba('¿Está entera o es media?') + '<p><b>' + esc(m.m) + '</b>' + (PASO.codigo ? '<br><span class="cod">' + esc(PASO.codigo) + '</span>' : '<br>Sin código') + '</p>' +
-    '<button class="grande pri" onclick="agregarAbierta(\'ABIERTA\')"><b>Saco entero</b><span>La paca abierta completa</span></button>' +
-    '<button class="grande" onclick="agregarAbierta(\'MEDIA\')"><b>Media paca</b></button>';
-  abrirHoja(h);
-}
-function agregarAbierta(que){
-  var m = PASO.m;
-  var vivo = PASO.aviso && /en vivo/.test(PASO.aviso) ? PASO.aviso : '';
-  var nota = [vivo, PASO.nota].filter(function(x){ return x; }).join(' · ');
-  agregar({ que: que, etq: m.e, modelo: m.m, codigo: PASO.codigo || '', sinCodigo: !!PASO.sinCodigo, cant: 1, nota: nota,
-    aviso: PASO.aviso && !/en vivo/.test(PASO.aviso) ? PASO.aviso : '' });
-}
-
-// ===================== FLUJO: PACA CON CÓDIGO PR- (1.1) =====================
-function normPr(t){
-  var s = String(t == null ? '' : t).toUpperCase().replace(/\s+/g, '');
-  var m = /^(?:PR)?[-_]?(\d{1,7})$/.exec(s);
-  if (!m || !(Number(m[1]) >= 1)) return '';
-  var c = String(Number(m[1]));
-  while (c.length < 5) c = '0' + c;
-  return 'PR-' + c;
-}
-function flujoPr(){
-  PASO = {};
-  var h = arriba('Paca con código PR-') +
-    '<button class="grande pri" onclick="escanear()"><b>📷 Escanear el QR</b><span>Apunte la cámara al QR de la etiqueta</span></button>' +
-    '<div id="camara" class="hide"></div><p id="camMsg" class="mut"></p>' +
-    '<p>O escriba el número que está debajo del QR:</p>' +
-    '<div class="prfila"><span class="pre">PR-</span><input type="tel" id="inPr" inputmode="numeric" maxlength="8" placeholder="00012" class="cod" autocomplete="off" onkeyup="if(event.keyCode===13)buscarPr()"></div>' +
-    '<div class="fila" style="margin-top:6px"><button class="btn pri" onclick="buscarPr()">Buscar</button></div><div id="prRes" style="margin-top:12px"></div>';
-  abrirHoja(h);
-}
-function buscarPr(texto){
-  pararCamara();
-  var pr = normPr(texto != null ? texto : 'PR-' + ($('inPr') ? $('inPr').value : ''));
-  var r = $('prRes');
-  if (!pr) { r.innerHTML = '<div class="caja mal">' + (texto != null ? 'Ese QR no es de una paca: dice "' + esc(String(texto).slice(0, 60)) + '".' : 'Escriba solo los números del código, por ejemplo 12 o 00012.') + '</div>'; return; }
-  if ($('inPr')) $('inPr').value = pr.slice(3);
-  for (var i = 0; i < C.lineas.length; i++) if (C.lineas[i].pr === pr) {
-    r.innerHTML = '<div class="caja av"><span class="cod">' + pr + '</span> ya está contada aquí (' + esc(C.lineas[i].modelo) + ').' +
-      ' Si es la otra mitad de la misma paca, siga.</div><button class="btn" onclick="prSigue(\'' + pr + '\')">Es la otra mitad, seguir</button>';
-    return;
-  }
-  prSigue(pr);
-}
-function prSigue(pr){
-  var r = $('prRes');
-  if (REG[pr]) return prEncontrada(pr, REG[pr]);
-  r.innerHTML = '<p class="mut">Buscando <span class="cod">' + pr + '</span> en el registro…</p>';
-  api('pr', { codigo: pr }).then(function(x){
-    if (x) { REG[pr] = { p: x.p, m: x.m, e: x.e, s: x.s, c: x.c, a: x.a }; prEncontrada(pr, REG[pr]); }
-    else prNoEsta(pr, 'no está en el registro');
-  }, function(e){ prNoEsta(pr, e.servidor ? e.message : 'no está en la lista del teléfono y no hay internet para revisar'); });
-}
-function prNoEsta(pr, porque){
-  PASO.pr = pr;
-  $('prRes').innerHTML = '<div class="caja av"><span class="cod">' + pr + '</span> ' + esc(porque) + '. Revise el número; si está bien, cuéntela igual y escoja el artículo.</div>' +
-    '<button class="btn pri" onclick="prOtroArticulo()">Contarla igual</button>';
-}
-function prOtroArticulo(){
-  var pr = PASO.pr;
-  PASO = { fmt: '' };
-  PASO.alEscoger = function(m){ prComo(pr, { p: pr, m: m.m, e: m.e, s: '', c: '', a: '' }, true); };
-  pasoEtiqueta(pr + ': ¿qué artículo es?', '');
-}
-function prEncontrada(pr, x){
-  var fuera = x.s && ['EN CASA', 'ABIERTA'].indexOf(String(x.s).toUpperCase()) < 0;
-  $('prRes').innerHTML = '<div class="caja ' + (fuera ? 'av' : 'ok') + '"><b>' + esc(x.m) + '</b><br>' + esc(x.e) + ' · <span class="cod">' + pr + '</span>' +
-    (x.s ? '<br>Estado en el registro: ' + esc(x.s) : '') + (x.a ? '<br>Código de apertura: <span class="cod">' + esc(x.a) + '</span>' : '') +
-    (fuera ? '<br><b>Según el registro ya no debería estar aquí.</b> Cuéntela igual si la tiene enfrente.' : '') + '</div>' +
-    '<button class="grande pri" onclick="prComo(\'' + pr + '\')"><b>Seguir</b></button>';
-  PASO.x = x;
-}
-function prComo(pr, x, sinRegistro){
-  x = x || PASO.x;
-  PASO = { pr: pr, x: x, sinRegistro: !!sinRegistro };
-  abrirHoja(arriba('¿Cómo está?') + '<p><b>' + esc(x.m) + '</b><br><span class="cod">' + pr + '</span></p>' +
-    '<button class="grande pri" onclick="agregarPr(\'SELLADA\')"><b>📦 Sellada</b></button>' +
-    '<button class="grande" onclick="prAbierta(\'ABIERTA\')"><b>Saco entero</b><span>La paca abierta completa</span></button>' +
-    '<button class="grande" onclick="prAbierta(\'MEDIA\')"><b>Media paca</b></button>');
-}
-function prAbierta(que){
-  PASO.que = que;
-  var a = PASO.x.a || '';
-  abrirHoja(arriba(QUE_TXT[que], 'prComo(PASO.pr, PASO.x, PASO.sinRegistro)') + '<p><b>' + esc(PASO.x.m) + '</b><br><span class="cod">' + PASO.pr + '</span></p>' +
-    '<p>Código de apertura que tiene el saco (10 números). Si no lo tiene, déjelo vacío:</p>' +
-    '<input type="tel" id="inApe" inputmode="numeric" maxlength="14" class="cod" autocomplete="off" value="' + esc(a) + '" placeholder="Ej. 2910261720">' +
-    '<div id="apeRes"></div><button class="grande pri" style="margin-top:12px" onclick="prAbiertaListo()"><b>Agregar</b></button>');
-}
-function prAbiertaListo(){
-  var c = limpiarCodigo($('inApe').value);
-  if (c && (c.length !== 10 || !codigoPosible(c))) {
-    $('apeRes').innerHTML = '<div class="caja mal">Ese código de apertura no es una fecha y hora posible (DD MM AA HH MM). Revíselo o déjelo vacío.</div>';
-    return;
-  }
-  agregarPr(PASO.que, c);
-}
-function agregarPr(que, apertura){
-  var x = PASO.x;
-  agregar({ que: que, etq: x.e, modelo: x.m, codigo: apertura || '', pr: PASO.pr, cant: 1,
-    aviso: PASO.sinRegistro ? 'No está en el registro' : '' });
-}
-
-// ----- Cámara: lee el QR con lo que traiga el teléfono (BarcodeDetector) o con jsQR -----
-var CAM = { stream: null, reloj: null, det: null, lienzo: null };
-var JSQR_URL = 'https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js';
-var JSQR_SRI = 'sha384-b5Ya4Bq3qCyz39m2ISh+4DxjAIljdeFwK/BsXLuj9gugaNwAcj/ia15fxNZL9Nlx';
-function camMsg(t){ var el = $('camMsg'); if (el) el.textContent = t; }
-function escanear(){
-  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-    camMsg('Este teléfono no deja usar la cámara desde la página. Escriba el número que está debajo del QR.'); return;
-  }
-  camMsg('Abriendo la cámara…');
-  prepararLector().then(function(){
-    return navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false });
-  }).then(function(st){
-    CAM.stream = st;
-    var caja = $('camara');
-    if (!caja) { pararCamara(); return; }
-    caja.innerHTML = '<video id="vid" playsinline muted autoplay></video><div class="marco"></div>';
-    show('camara', true);
-    var v = $('vid');
-    v.setAttribute('playsinline', ''); v.muted = true; v.srcObject = st;
-    var p = v.play(); if (p && p.catch) p.catch(function(){});
-    camMsg('Ponga el QR dentro del cuadro.');
-    CAM.reloj = setInterval(function(){ leerCuadro(v); }, 300);
-  }).catch(function(e){
-    pararCamara();
-    camMsg(e && e.name === 'NotAllowedError' ? 'No dieron permiso para la cámara. Puede escribir el número, o permitir la cámara en el navegador y volver a tocar Escanear.' :
-      (e && e.message && /lector/.test(e.message) ? e.message : 'No pude abrir la cámara. Escriba el número que está debajo del QR.'));
-  });
-}
-function prepararLector(){
-  if (CAM.det || window.jsQR) return Promise.resolve();
-  if (window.BarcodeDetector) {
-    return Promise.resolve(BarcodeDetector.getSupportedFormats ? BarcodeDetector.getSupportedFormats() : ['qr_code']).then(function(f){
-      if (f.indexOf('qr_code') > -1) { CAM.det = new BarcodeDetector({ formats: ['qr_code'] }); return; }
-      return cargarJsQR();
-    }, cargarJsQR);
-  }
-  return cargarJsQR();
-}
-function cargarJsQR(){
-  return new Promise(function(ok, ko){
-    var s = document.createElement('script');
-    s.src = JSQR_URL; s.integrity = JSQR_SRI; s.crossOrigin = 'anonymous';
-    s.onload = function(){ window.jsQR ? ok() : ko(new Error('No cargó el lector de QR. Escriba el número.')); };
-    s.onerror = function(){ ko(new Error('No cargó el lector de QR (revise el internet). Escriba el número.')); };
-    document.head.appendChild(s);
-  });
-}
-function leerCuadro(v){
-  if (!CAM.stream || !v.videoWidth) return;
-  if (CAM.det) {
-    if (CAM.ocupado) return;
-    CAM.ocupado = true;
-    CAM.det.detect(v).then(function(r){ CAM.ocupado = false; if (r && r.length && CAM.stream) leido(r[0].rawValue); }, function(){ CAM.ocupado = false; });
-    return;
-  }
-  var w = v.videoWidth, h = v.videoHeight, k = Math.min(1, 640 / Math.max(w, h));
-  w = Math.round(w * k); h = Math.round(h * k);
-  var cv = CAM.lienzo || (CAM.lienzo = document.createElement('canvas'));
-  cv.width = w; cv.height = h;
-  var cx = cv.getContext('2d');
-  cx.drawImage(v, 0, 0, w, h);
-  var r = window.jsQR(cx.getImageData(0, 0, w, h).data, w, h, { inversionAttempts: 'dontInvert' });
-  if (r && r.data) leido(r.data);
-}
-function leido(texto){
-  if (navigator.vibrate) try { navigator.vibrate(80); } catch(e){}
-  pararCamara();
-  buscarPr(String(texto));
-}
-function pararCamara(){
-  if (CAM.reloj) { clearInterval(CAM.reloj); CAM.reloj = null; }
-  if (CAM.stream) { try { CAM.stream.getTracks().forEach(function(t){ t.stop(); }); } catch(e){} CAM.stream = null; }
-  var caja = $('camara'); if (caja) { caja.innerHTML = ''; show('camara', false); }
-  camMsg('');
-}
-
-// ===================== FLUJO: EXCESO =====================
-function flujoExceso(){
-  PASO = {};
-  var T = (CAT.excesos && CAT.excesos.tipos) || [];
-  var h = arriba('Exceso: ¿qué tipo de prenda?') + '<div class="rejilla">';
-  for (var i = 0; i < T.length; i++) h += '<button onclick="excesoCalidad(' + i + ')">' + esc(T[i]) + '</button>';
-  abrirHoja(h + '</div>');
-}
-function excesoCalidad(i){
-  PASO.tipo = CAT.excesos.tipos[i];
-  var Q = CAT.excesos.calidades || [];
-  var h = arriba(PASO.tipo + ': ¿qué calidad?', 'flujoExceso()') + '<div class="rejilla">';
-  for (var j = 0; j < Q.length; j++) h += '<button onclick="excesoCant(' + j + ')">' + esc(Q[j]) + '</button>';
-  abrirHoja(h + '</div>');
-}
-function excesoCant(j){
-  var cal = CAT.excesos.calidades[j];
-  PASO.listo = function(n){ agregar({ que: 'EXCESO', etq: cal, modelo: 'Exceso · ' + PASO.tipo + ' · ' + cal, cant: n }); };
-  pasoCantidad('Exceso', esc(PASO.tipo + ' · ' + cal), 'flujoExceso()');
-}
-
-// ===================== FLUJO: BUSCAR POR NOMBRE =====================
-function flujoBuscar(t){
-  PASO = { fmt: '' };
-  PASO.alEscoger = function(m){ elegirComoEsta(m); };
-  abrirHoja(arriba('Buscar por nombre') + '<input type="text" id="bqEtq" placeholder="Ej. pocket light zipper jacket" oninput="bqEnHoja(this.value)" autocomplete="off" value="' + esc(t) + '"><div id="bqRes" style="margin-top:10px"></div>');
-  if (t) bqEnHoja(t);
-  setTimeout(function(){ var el = $('bqEtq'); if (el) el.focus(); }, 250);
-}
-function elegirComoEsta(m){
-  PASO.m = m;
-  abrirHoja(arriba('¿Cómo está?', 'flujoBuscar(\'\')') + '<p><b>' + esc(m.m) + '</b><br><span class="mut">' + esc(m.e) + '</span></p>' +
-    '<button class="grande pri" onclick="buscarSellada()"><b>📦 Sellada</b></button>' +
-    '<button class="grande" onclick="flujoCodigo(PASO.m)"><b>🔢 Abierta o media</b><span>Le pido el código</span></button>');
-}
-function buscarSellada(){
-  var m = PASO.m;
-  PASO.listo = function(n){ agregar({ que: 'SELLADA', etq: m.e, modelo: m.m, cant: n }); };
-  pasoCantidad('Paca sellada', esc(m.m), '');
-}
-
-// ===================== FLUJO: NO LA ENCUENTRO =====================
-function flujoNoEncuentro(){
-  PASO = {};
-  abrirHoja(arriba('No la encuentro') + '<p>Escriba lo que dice la etiqueta o cómo es:</p><textarea id="inNo" placeholder="Ej. Men anorak, saco verde y celeste"></textarea>' +
-    '<p>¿Cómo está?</p><div class="rejilla"><button onclick="noEnc(\'Sellada\')">Sellada</button><button onclick="noEnc(\'Abierta\')">Abierta</button><button onclick="noEnc(\'Media\')">Media</button></div>');
-}
-function noEnc(como){
-  var t = String($('inNo').value || '').trim();
-  if (t.length < 3) { alert('Escriba lo que dice la etiqueta, aunque sea corto.'); return; }
-  PASO.listo = function(n){ agregar({ que: 'NO_ENCONTRADA', etq: '', modelo: t, nota: como, cant: n }); };
-  pasoCantidad('No la encuentro', esc(t) + ' · ' + como, 'flujoNoEncuentro()');
-}
-
-// ===================== AL ABRIR =====================
-window.onbeforeunload = function(){ if (C && (C.cambios || 0) !== (C.enviados || 0)) return 'Hay cambios sin enviar (quedan guardados en el teléfono).'; };
-window.addEventListener('online', function(){ if (C) enviar(); });
-arrancar();
-</script>
+</div>
 </body>
 </html>
