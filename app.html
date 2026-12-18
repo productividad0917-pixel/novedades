@@ -239,6 +239,9 @@ function iniciar(d){
 function catalogoDe(origen){
   var esp = DATOS.especiales || {};
   if(esp[origen]) return esp[origen];
+  // v2.5: la ropa lavada que no tiene etiqueta se registra con "Sin etiqueta" (lo manda el servidor).
+  if(origen==='Ropa lavada' && DATOS.lavadaSin)
+    return [DATOS.lavadaSin].concat(DATOS.pacas.filter(function(p){ return permitido(origen, p.nom); }));
   // v2.3: los SACOS solo aplican a pacas selladas: Paca aperturada muestra solo SACO,
   // Caja y Costal no los muestran.
   return DATOS.pacas.filter(function(p){ return permitido(origen, p.nom); });
@@ -254,6 +257,7 @@ function permitido(origen, nom){
   return true;
 }
 function esEspecial(origen){ return !!(DATOS.especiales && DATOS.especiales[origen]); }
+function esLavadaSin(nom){ return !!(DATOS.lavadaSin && nom===DATOS.lavadaSin.nom); }
 
 function prepararPaso2(){
   var so = $('selOrigen');
@@ -273,6 +277,7 @@ function llenarEtiquetas(){
   etqs.sort(function(a,b){
     var pa = prim.indexOf(a), pb = prim.indexOf(b);
     pa = pa<0 ? (a==='Otra etiqueta'?999:500) : pa; pb = pb<0 ? (b==='Otra etiqueta'?999:500) : pb;
+    if(DATOS.lavadaSin){ if(a===DATOS.lavadaSin.etq) pa=-2; if(b===DATOS.lavadaSin.etq) pb=-2; } // v2.5: va primero
     return pa!==pb ? pa-pb : a.localeCompare(b,'es');
   });
   if(!etqs.length){
@@ -457,7 +462,7 @@ var CAMPOS_ORIGEN = {
 };
 var AYUDA_ORIGEN = {
   'Paca sellada': 'El código (S-fecha-número) se crea solo al guardar. Si la paca ya se registró hoy, la app le preguntará si es la misma.',
-  'Ropa lavada': 'Ropa que se separó para lavar y ya volvió. No necesita referencia.',
+  'Ropa lavada': 'Ropa que se separó para lavar y ya volvió. No necesita referencia. Si no tiene etiqueta, elija "Sin etiqueta".',
   'Media Paca': 'El código interno (MEDIA-fecha-número) se crea solo al guardar.',
   'Cuarto Paca': 'El código interno (CUARTO-fecha-número) se crea solo al guardar.',
   'Mini Paca': 'El código interno (MINI-fecha-número) se crea solo al guardar.'
@@ -508,6 +513,7 @@ function pintar(){
     // Una paca de Media / Cuarto / Mini se queda con su origen; las demás pueden cambiar entre
     // los orígenes normales (Caja, Costal, Lote...).
     var orig = DATOS.origenes.filter(function(o){
+        if(esLavadaSin(p.nom)) return o==='Ropa lavada';   // v2.5
         return p.especial ? o===p.origen : (!esEspecial(o) && permitido(o, p.nom)); })
       .map(function(o){
       return '<option value="'+esc(o)+'"'+(p.origen===o?' selected':'')+'>'+esc(o)+'</option>'; }).join('');
