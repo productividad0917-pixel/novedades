@@ -10,13 +10,15 @@
 <meta name="apple-mobile-web-app-title" content="Registro">
 <title>Registro de pacas · Mister Pacas</title>
 <!--
-  MISTER PACAS · Registro de pacas (código PR-) · página del teléfono · versión 1.1 · 18/12/2026
+  MISTER PACAS · Registro de pacas (código PR-) · página del teléfono · versión 1.3 · 18/12/2026
   Va en GitHub Pages: novedades/registro/index.html
-  Usa el MISMO Apps Script que la Toma física (versión 1.1): la línea  var API = '...'  es la misma dirección /exec.
+  Usa el MISMO Apps Script que la Toma física (versión 1.2): la línea  var API = '...'  es la misma dirección /exec.
   Cada paca recibe el siguiente código PR- (PR-00001, PR-00002…). El número lo pone el Apps Script, nunca el teléfono,
   así dos personas registrando a la vez no sacan el mismo.
-  La etiqueta se imprime en A4 igual al reverso del formato nuevo: QR (o recuadro vacío), PR-, nombre, etiqueta
-  y 5 líneas para códigos liveseller. El QR guarda solo el texto del código (por ejemplo PR-00012).
+  Etiquetas (1.3): 2 stickers por paca para impresora térmica, de 50 x 30 mm o 60 x 40 mm: uno con el QR grande y el
+  código, otro con código, nombre, etiqueta y líneas para los códigos liveseller. Se imprimen por la ventana de
+  impresión, se descargan en PDF (un sticker por página, tamaño exacto) o se mandan como imágenes a la app de la
+  impresora. Sigue la hoja A4 anterior como opción. El QR guarda solo el texto del código (por ejemplo PR-00012).
   JavaScript clásico (sin funciones flecha ni plantillas) para que corra en teléfonos viejos.
 -->
 <style>
@@ -106,7 +108,6 @@
   label.check input{width:22px;height:22px;margin-right:10px}
   #imprimir{display:none}
   @media print{
-    @page{size:A4 portrait;margin:8mm}
     body{background:#fff}
     header,main,.pie,#capa,#hoja{display:none !important}
     #imprimir{display:block}
@@ -161,8 +162,7 @@
   <!-- 3. RESULTADO -->
   <section id="pListo" class="hide">
     <div id="listoCaja"></div>
-    <label class="check"><input type="checkbox" id="conQr" checked onchange="guardarLocal('rp_qr', this.checked ? '1' : '0')"> Imprimir con QR (si no, queda el recuadro vacío)</label>
-    <button class="grande pri" onclick="imprimirListo()"><b>🖨️ Imprimir etiquetas</b><span id="listoN"></span></button>
+    <button class="grande pri" onclick="imprimirListo()"><b>🖨️ Imprimir o descargar etiquetas</b><span id="listoN"></span></button>
     <button class="grande" onclick="flujoRegistrar(true)"><b>Registrar más de lo mismo</b><span>Mismo lugar y artículo</span></button>
     <button class="grande" onclick="irMenu()"><b>Volver al inicio</b></button>
   </section>
@@ -172,7 +172,6 @@
     <h2>Buscar o volver a imprimir</h2>
     <input type="text" id="inBuscar" placeholder="PR-00012, 2910261720, S-2910261720 o palabras" autocomplete="off" onkeyup="if(event.keyCode===13)buscar()">
     <div class="fila" style="margin-top:6px"><button class="btn pri" onclick="buscar()">Buscar</button><button class="btn" onclick="irMenu()">Volver</button></div>
-    <label class="check"><input type="checkbox" id="conQr2" checked onchange="guardarLocal('rp_qr', this.checked ? '1' : '0')"> Imprimir con QR</label>
     <div id="bRes"></div>
   </section>
 </main>
@@ -185,7 +184,7 @@
 // ===================== CONEXIÓN CON EL APPS SCRIPT =====================
 // Único dato que hay que cambiar: la dirección /exec del Apps Script (la MISMA de la Toma física).
 var API = 'https://script.google.com/macros/s/AKfycbxbG51foZgJ69bDHuOMQqaRTiYBmQkM91k1gqymB5qS0cRHbezuYkwcfUWcbBvkLPX-Ug/exec';
-var VERSION_APP = 'registro-1.2';
+var VERSION_APP = 'registro-1.3';
 var ESPERA_MS = 60000;
 var QR_URL = 'https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js';
 var QR_SRI = 'sha384-8FWZA6BGMXhsfO+BLtrJK0We6gg5o1JyO8xQm6peWDEUs17ACA5ziE/NIAkl9z2k';
@@ -344,11 +343,9 @@ function pagina(id){
   window.scrollTo(0, 0);
 }
 function nuevoId(){ return 'r' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
-function conQr(){ return leerLocal('rp_qr') !== '0'; }
 
 // ===================== 1. QUIÉN =====================
 function arrancar(){
-  $('conQr').checked = conQr(); $('conQr2').checked = conQr();
   api('contadores').then(function(nombres){ pintarQuienes(nombres); }, function(e){ $('quienes').innerHTML = ''; $('quienError').textContent = e.message; });
   var antes = leerLocal('rp_quien');
   if (antes) $('subtitulo').textContent = 'La última vez registró ' + antes;
@@ -401,7 +398,7 @@ function pintarRegistros(donde, l, vacio){
   }
   $(donde).innerHTML = h || '<p class="mut">' + esc(vacio) + '</p>';
 }
-function imprimirUno(p, donde){ imprimir([VISTOS[p]], donde === 'bRes' ? $('conQr2').checked : conQr()); }
+function imprimirUno(p){ abrirSalida([VISTOS[p]]); }
 
 // ===================== 3. REGISTRAR =====================
 function flujoRegistrar(repetir, pre){
@@ -609,14 +606,13 @@ function mostrarListo(r){
     (r.repetido ? '<br>(Ya estaban registradas: son los mismos códigos.)' : '') + '<div class="codigos">' + esc(rango) + '</div>' +
     esc(LISTO[0] ? LISTO[0].m : '') + '<br><span class="mut">' + esc(LISTO[0] ? LISTO[0].e + ' · ' + LISTO[0].c + ' · ' + LISTO[0].l : '') + '</span></div>' +
     '<p class="mut">Escriba el código en la paca o imprima la etiqueta ahora. Si no puede imprimir ahora, la encuentra después en "Buscar o volver a imprimir".</p>';
-  $('listoN').textContent = cods.length + (cods.length === 1 ? ' hoja A4' : ' hojas A4, una por paca');
-  $('conQr').checked = conQr();
+  $('listoN').textContent = (cods.length === 1 ? '1 paca' : cods.length + ' pacas') + ' · 2 stickers por paca (QR y datos)';
   pagina('pListo');
 }
-function imprimirListo(){ imprimir(LISTO, $('conQr').checked); }
+function imprimirListo(){ abrirSalida(LISTO); }
 
 // ===================== 4. BUSCAR =====================
-function irBuscar(){ pagina('pBuscar'); $('conQr2').checked = conQr(); $('bRes').innerHTML = ''; setTimeout(function(){ $('inBuscar').focus(); }, 200); }
+function irBuscar(){ pagina('pBuscar'); $('bRes').innerHTML = ''; setTimeout(function(){ $('inBuscar').focus(); }, 200); }
 function buscar(){
   var t = String($('inBuscar').value || '').trim();
   if (!t) return;
@@ -639,7 +635,20 @@ function buscar(){
 var BUSCADAS = [];
 function registrarBuscada(i){ flujoRegistrar(false, BUSCADAS[i]); }
 
-// ===================== IMPRIMIR =====================
+// ===================== IMPRIMIR Y DESCARGAR ETIQUETAS =====================
+// Cada paca lleva 2 stickers del mismo tamaño: 1) QR grande con el código debajo/al lado, 2) datos de la paca con
+// espacio para escribir los códigos liveseller. Los stickers se dibujan como imagen (12 puntos por mm, unos 300 dpi),
+// y esa misma imagen sirve para imprimir, para el PDF y para mandarla a la app de la impresora.
+var FORMATOS = {
+  s5030: { n: 'Sticker 50 x 30 mm', w: 50, h: 30, lineas: 2 },
+  s6040: { n: 'Sticker 60 x 40 mm', w: 60, h: 40, lineas: 3 },
+  a4qr:  { n: 'Hoja A4 con QR (formato anterior)', a4: true, qr: true },
+  a4:    { n: 'Hoja A4 sin QR (formato anterior)', a4: true, qr: false }
+};
+var PXMM = 12;
+var SAL = { lista: [], fmt: '', imgs: [] };
+function fmtGuardado(){ var f = leerLocal('rp_fmt'); return FORMATOS[f] ? f : 's5030'; }
+
 function cargarQr(){
   if (window.qrcode) return Promise.resolve(true);
   return new Promise(function(ok){
@@ -656,6 +665,131 @@ function svgQr(texto){
   q.make();
   return q.createSvgTag({ cellSize: 4, margin: 0, scalable: true });
 }
+
+// ---------- Dibujo de los stickers ----------
+function fuente(px, negrita){ return (negrita ? 'bold ' : '') + Math.round(px) + 'px Arial, Helvetica, sans-serif'; }
+function lienzo(w, h){
+  var c = document.createElement('canvas');
+  c.width = Math.round(w * PXMM); c.height = Math.round(h * PXMM);
+  var x = c.getContext('2d');
+  x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height);
+  x.fillStyle = '#000'; x.strokeStyle = '#000'; x.textBaseline = 'alphabetic';
+  return { c: c, x: x };
+}
+// Tamaño de letra (en px) más grande que deja el texto dentro del ancho, sin pasar de maxPx.
+function letraQueCabe(x, t, anchoPx, maxPx, negrita){
+  x.font = fuente(maxPx, negrita);
+  var w = x.measureText(t).width;
+  return w <= anchoPx ? maxPx : Math.max(6, Math.floor(maxPx * anchoPx / w));
+}
+// Parte el texto en líneas que caben en anchoPx. La primera línea empieza después de 'sangria' px.
+function partir(x, t, anchoPx, sangria){
+  var pal = String(t || '').split(/\s+/).filter(function(p){ return p; }), lin = [], act = '';
+  for (var i = 0; i < pal.length; i++) {
+    var prueba = act ? act + ' ' + pal[i] : pal[i];
+    var disp = anchoPx - (lin.length ? 0 : sangria);
+    if (x.measureText(prueba).width <= disp || !act) act = prueba;
+    else { lin.push(act); act = pal[i]; }
+  }
+  if (act) lin.push(act);
+  return lin;
+}
+// Escribe "Rótulo: texto" en hasta maxLin líneas; achica la letra hasta minPx y, si aun así no cabe, corta con "…".
+function bloque(x, rotulo, t, xPx, yPx, anchoPx, maxPx, minPx, maxLin){
+  var px = maxPx, lin, sang;
+  for (;;) {
+    x.font = fuente(px, true); sang = rotulo ? x.measureText(rotulo + ' ').width : 0;
+    x.font = fuente(px, false); lin = partir(x, t, anchoPx, sang);
+    if (lin.length <= maxLin || px <= minPx) break;
+    px = Math.max(minPx, Math.floor(px * 0.92));
+  }
+  if (lin.length > maxLin) {
+    lin = lin.slice(0, maxLin);
+    var u = lin[maxLin - 1] + '…';
+    while (u.length > 2 && x.measureText(u).width > anchoPx - (maxLin === 1 ? sang : 0)) u = u.slice(0, -2) + '…';
+    lin[maxLin - 1] = u;
+  }
+  var alto = px * 1.18;
+  bloque.px = px;
+  for (var i = 0; i < lin.length; i++) {
+    var y = yPx + px * 0.95 + i * alto;
+    if (i === 0 && rotulo) { x.font = fuente(px, true); x.fillText(rotulo, xPx, y); }
+    x.font = fuente(px, false); x.fillText(lin[i], xPx + (i === 0 ? sang : 0), y);
+  }
+  return Math.max(1, lin.length) * alto;
+}
+function pintarQr(x, texto, xPx, yPx, ladoPx){
+  var q = qrcode(0, 'M'); q.addData(texto); q.make();
+  var n = q.getModuleCount(), total = n + 4;          // 2 módulos blancos alrededor (zona de silencio)
+  var celda = ladoPx / total;
+  x.fillStyle = '#fff'; x.fillRect(xPx, yPx, ladoPx, ladoPx); x.fillStyle = '#000';
+  for (var f = 0; f < n; f++) for (var c = 0; c < n; c++) {
+    if (!q.isDark(f, c)) continue;
+    var x0 = Math.round(xPx + (c + 2) * celda), y0 = Math.round(yPx + (f + 2) * celda);
+    var x1 = Math.round(xPx + (c + 3) * celda), y1 = Math.round(yPx + (f + 3) * celda);
+    x.fillRect(x0, y0, x1 - x0, y1 - y0);
+  }
+}
+function stickerQr(p, F){
+  var L = lienzo(F.w, F.h), x = L.x, m = 1.5 * PXMM, H = F.h * PXMM, W = F.w * PXMM;
+  var lado = H - 2 * m + 0.6 * PXMM;                   // el QR casi del alto completo
+  pintarQr(x, p, m - 0.3 * PXMM, (H - lado) / 2, lado);
+  var x0 = m + lado + 0.4 * PXMM, ancho = W - x0 - m;
+  var partes = String(p).match(/^(PR-)(.*)$/) || [null, '', String(p)];
+  var t2 = letraQueCabe(x, partes[2], ancho, F.h * 0.33 * PXMM, true);
+  var t1 = Math.min(t2 * 0.62, letraQueCabe(x, partes[1] || ' ', ancho, F.h * 0.2 * PXMM, true));
+  var t3 = letraQueCabe(x, 'MISTER PACAS', ancho, 2.2 * PXMM, true);
+  var altoTot = t1 * 1.05 + t2 * 1.05 + t3 * 1.4, y = (H - altoTot) / 2;
+  x.textAlign = 'center'; var cx = x0 + ancho / 2;
+  x.font = fuente(t1, true); x.fillText(partes[1], cx, y + t1 * 0.85); y += t1 * 1.05;
+  x.font = fuente(t2, true); x.fillText(partes[2], cx, y + t2 * 0.85); y += t2 * 1.05 + t3 * 0.4;
+  x.font = fuente(t3, true); x.fillText('MISTER PACAS', cx, y + t3 * 0.85);
+  x.textAlign = 'left';
+  return L.c;
+}
+function stickerDatos(r, F){
+  var L = lienzo(F.w, F.h), x = L.x, m = 1.5 * PXMM, W = F.w * PXMM, H = F.h * PXMM, ancho = W - 2 * m;
+  var u = F.h / 30;                                    // escala: 1 en 50 x 30, 1.33 en 60 x 40
+  var y = m;
+  // Código PR- grande arriba
+  var tp = letraQueCabe(x, r.p, ancho * 0.7, 5.2 * u * PXMM, true);
+  x.font = fuente(tp, true); x.fillText(r.p, m, y + tp * 0.82);
+  var tm = 1.9 * u * PXMM; x.font = fuente(tm, true); x.textAlign = 'right';
+  x.fillText('MISTER PACAS', W - m, y + tp * 0.82); x.textAlign = 'left';
+  y += tp * 0.95 + 0.5 * PXMM;
+  x.lineWidth = Math.max(2, 0.25 * PXMM); x.beginPath(); x.moveTo(m, y); x.lineTo(W - m, y); x.stroke();
+  y += 0.6 * PXMM;
+  y += bloque(x, 'Paca:', r.m, m, y, ancho, 2.9 * u * PXMM, 2.1 * PXMM, 2);
+  y += bloque(x, 'Etiqueta:', r.e, m, y, ancho, Math.min(2.7 * u * PXMM, bloque.px), 2.0 * PXMM, 1) + 0.3 * PXMM;
+  // Líneas para los códigos liveseller. Se llenan con los que ya tuvo en PACAS APERTURADAS y, si hay espacio,
+  // queda al menos una línea en blanco para escribir (máximo una línea más que lo normal).
+  var vivos = r.a ? vivosDe(r.a) : [];
+  var n = Math.min(F.lineas + 1, Math.max(F.lineas, vivos.length + 1)), fondo = H - m, alto = (fondo - y) / n;
+  var tr = Math.min(2.3 * u * PXMM, alto * 0.5);
+  x.lineWidth = Math.max(2, 0.18 * PXMM);
+  for (var i = 0; i < n; i++) {
+    var base = y + alto * (i + 1) - 0.3 * PXMM;
+    x.font = fuente(tr, true); var rot = 'Live ' + (i + 1) + ':'; x.fillText(rot, m, base - 0.4 * PXMM);
+    var xl = m + x.measureText(rot).width + 0.8 * PXMM;
+    x.beginPath(); x.moveTo(xl, base); x.lineTo(W - m, base); x.stroke();
+    if (vivos[i]) {
+      var tv = letraQueCabe(x, vivos[i], W - m - xl - 0.5 * PXMM, Math.min(alto * 0.62, 3.2 * u * PXMM), false);
+      x.font = fuente(tv, false); x.fillText(vivos[i], xl + 0.4 * PXMM, base - 0.5 * PXMM);
+    }
+  }
+  return L.c;
+}
+// Lista de imágenes: por cada paca, primero el sticker del QR y luego el de los datos.
+function dibujarStickers(lista, F){
+  var out = [];
+  for (var i = 0; i < lista.length; i++) {
+    out.push({ nombre: lista[i].p + '_1_QR', c: stickerQr(lista[i].p, F) });
+    out.push({ nombre: lista[i].p + '_2_datos', c: stickerDatos(lista[i], F) });
+  }
+  return out;
+}
+
+// ---------- Hoja A4 (formato anterior) ----------
 function hojaEtiqueta(x, qr){
   var cajaQr = qr ? '<div class="qr">' + svgQr(x.p) + '</div>' : '<div class="qr qrvacio">Espacio para QR<br>(sticker 5 x 5 cm)</div>';
   var lin = '';
@@ -669,14 +803,140 @@ function hojaEtiqueta(x, qr){
     '<div class="live">CÓDIGOS LIVESELLER<small>Lo normal son hasta 3. Ejemplo: S-0311260848</small></div>' + lin +
     '<div class="pie2">Mister Pacas · Etiqueta de paca · REVERSO · ' + esc(x.p) + ' · registrada ' + esc(x.f) + ' por ' + esc(x.q) + '</div></div>';
 }
-function imprimir(lista, qr){
-  if (!lista || !lista.length) return;
-  (qr ? cargarQr() : Promise.resolve(false)).then(function(hayQr){
-    if (qr && !hayQr) alert('No cargó el programa del QR (revise el internet). Se imprime con el recuadro vacío.');
-    var h = '';
-    for (var i = 0; i < lista.length; i++) h += hojaEtiqueta(lista[i], qr && hayQr);
-    $('imprimir').innerHTML = h;
-    setTimeout(function(){ window.print(); }, 200);
+
+// ---------- Ventana de etiquetas ----------
+function abrirSalida(lista){
+  lista = (lista || []).filter(function(r){ return r && r.p; });
+  if (!lista.length) return;
+  SAL = { lista: lista, fmt: fmtGuardado(), imgs: [] };
+  var ops = '';
+  for (var k in FORMATOS) ops += '<option value="' + k + '"' + (k === SAL.fmt ? ' selected' : '') + '>' + esc(FORMATOS[k].n) + '</option>';
+  var cuantas = lista.length === 1 ? lista[0].p : lista.length + ' pacas (' + lista[0].p + ' a ' + lista[lista.length - 1].p + ')';
+  abrirHoja(arriba('Etiquetas de ' + cuantas, '') +
+    '<label class="mut" for="selFmt">Tamaño del sticker</label>' +
+    '<select id="selFmt" onchange="cambiarFmt()" style="width:100%;font-size:17px;padding:10px;border-radius:10px;border:1px solid var(--bo);margin:4px 0 8px;background:#fff">' + ops + '</select>' +
+    '<div id="salVista"></div><div id="salBotones"></div>');
+  pintarSalida();
+}
+function cambiarFmt(){ SAL.fmt = $('selFmt').value; guardarLocal('rp_fmt', SAL.fmt); pintarSalida(); }
+function pintarSalida(){
+  var F = FORMATOS[SAL.fmt];
+  SAL.imgs = [];
+  if (F.a4) {
+    $('salVista').innerHTML = '<p class="mut">Una hoja A4 por paca, como el formato anterior.</p>';
+    $('salBotones').innerHTML = '<button class="grande pri" onclick="salImprimir()"><b>🖨️ Imprimir</b><span>' + SAL.lista.length + (SAL.lista.length === 1 ? ' hoja' : ' hojas') + '</span></button>';
+    return;
+  }
+  $('salVista').innerHTML = '<p class="mut">Preparando…</p>'; $('salBotones').innerHTML = '';
+  cargarQr().then(function(hay){
+    if (!hay) {
+      $('salVista').innerHTML = '<div class="caja mal">No cargó el programa que dibuja el QR. Revise el internet y toque Intentar de nuevo.</div>' +
+        '<button class="btn pri" onclick="pintarSalida()">Intentar de nuevo</button>';
+      return;
+    }
+    SAL.imgs = dibujarStickers(SAL.lista, F);
+    var v = '<div style="display:flex;gap:8px;flex-wrap:wrap;margin:6px 0">';
+    for (var i = 0; i < Math.min(2, SAL.imgs.length); i++)
+      v += '<img alt="" src="' + SAL.imgs[i].c.toDataURL('image/png') + '" style="width:calc(50% - 4px);border:1px solid #999;border-radius:4px;background:#fff">';
+    $('salVista').innerHTML = v + '</div><p class="mut">Cada paca lleva 2 stickers de ' + F.w + ' x ' + F.h + ' mm: el del QR y el de los datos. ' +
+      (SAL.lista.length > 1 ? 'Aquí se ve la primera; salen ' + SAL.imgs.length + ' stickers en total.' : '') + '</p>';
+    $('salBotones').innerHTML =
+      '<button class="grande pri" onclick="salImprimir()"><b>🖨️ Imprimir</b><span>Abre la ventana de impresión. Escoja la impresora de etiquetas y el papel de ' + F.w + ' x ' + F.h + ' mm.</span></button>' +
+      '<button class="grande" onclick="salPdf()"><b>⬇️ Descargar PDF</b><span>Un sticker por página, del tamaño exacto. Para la app de la impresora o para imprimir después.</span></button>' +
+      '<button class="grande" onclick="salImagenes()"><b>🖼️ Enviar o guardar imágenes</b><span>Para apps de impresora que solo aceptan fotos.</span></button>' +
+      '<div id="salMsg"></div>';
+  });
+}
+function salImprimir(){
+  var F = FORMATOS[SAL.fmt], h = '', css;
+  if (F.a4) {
+    css = '@media print{@page{size:A4 portrait;margin:8mm}}';
+    (F.qr ? cargarQr() : Promise.resolve(false)).then(function(hay){
+      if (F.qr && !hay) alert('No cargó el programa del QR (revise el internet). Se imprime con el recuadro vacío.');
+      for (var i = 0; i < SAL.lista.length; i++) h += hojaEtiqueta(SAL.lista[i], F.qr && hay);
+      mandarAImprimir(h, css);
+    });
+    return;
+  }
+  if (!SAL.imgs.length) return;
+  css = '@media print{@page{size:' + F.w + 'mm ' + F.h + 'mm;margin:0}' +
+    // 0,2 mm menos que la página para que el navegador no agregue hojas en blanco por redondeo
+    '.stk{width:' + (F.w - 0.2) + 'mm;height:' + (F.h - 0.2) + 'mm;overflow:hidden;page-break-after:always;break-after:page}' +
+    '.stk:last-child{page-break-after:auto;break-after:auto}.stk img{display:block;width:100%;height:100%}}';
+  for (var i = 0; i < SAL.imgs.length; i++) h += '<div class="stk"><img alt="" src="' + SAL.imgs[i].c.toDataURL('image/png') + '"></div>';
+  mandarAImprimir(h, css);
+}
+function mandarAImprimir(html, css){
+  var st = $('estiloPag');
+  if (!st) { st = document.createElement('style'); st.id = 'estiloPag'; document.head.appendChild(st); }
+  st.textContent = css;
+  $('imprimir').innerHTML = html;
+  var imgs = $('imprimir').getElementsByTagName('img'), esperas = [];
+  for (var i = 0; i < imgs.length; i++) if (imgs[i].decode) esperas.push(imgs[i].decode().catch(function(){}));
+  Promise.all(esperas).then(function(){ setTimeout(function(){ window.print(); }, 200); });
+}
+
+// ---------- PDF (hecho aquí mismo, sin programas de afuera) ----------
+function base64ABytes(b64){
+  var s = atob(b64), u = new Uint8Array(s.length);
+  for (var i = 0; i < s.length; i++) u[i] = s.charCodeAt(i);
+  return u;
+}
+// imagenes: [{ jpg: Uint8Array, wpx, hpx }], todas de wmm x hmm. Devuelve los bytes del PDF.
+function armarPdf(imagenes, wmm, hmm){
+  var pt = function(mm){ return (mm * 72 / 25.4).toFixed(2); };
+  var partes = [], largo = 0, offs = [];
+  function poner(p){ if (typeof p === 'string') { var u = new Uint8Array(p.length); for (var i = 0; i < p.length; i++) u[i] = p.charCodeAt(i) & 255; p = u; } partes.push(p); largo += p.length; }
+  function obj(n, cuerpo){ offs[n] = largo; poner(n + ' 0 obj\n'); for (var i = 0; i < cuerpo.length; i++) poner(cuerpo[i]); poner('\nendobj\n'); }
+  var n = imagenes.length, total = 2 + 3 * n, kids = [];
+  for (var i = 0; i < n; i++) kids.push((3 + 3 * i) + ' 0 R');
+  poner('%PDF-1.4\n%\xE2\xE3\xCF\xD3\n');
+  obj(1, ['<< /Type /Catalog /Pages 2 0 R >>']);
+  obj(2, ['<< /Type /Pages /Count ' + n + ' /Kids [' + kids.join(' ') + '] >>']);
+  for (var j = 0; j < n; j++) {
+    var im = imagenes[j], pg = 3 + 3 * j;
+    var cont = 'q ' + pt(wmm) + ' 0 0 ' + pt(hmm) + ' 0 0 cm /Im0 Do Q';
+    obj(pg, ['<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ' + pt(wmm) + ' ' + pt(hmm) + '] /Resources << /XObject << /Im0 ' + (pg + 2) + ' 0 R >> >> /Contents ' + (pg + 1) + ' 0 R >>']);
+    obj(pg + 1, ['<< /Length ' + cont.length + ' >>\nstream\n' + cont + '\nendstream']);
+    obj(pg + 2, ['<< /Type /XObject /Subtype /Image /Width ' + im.wpx + ' /Height ' + im.hpx + ' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ' + im.jpg.length + ' >>\nstream\n', im.jpg, '\nendstream']);
+  }
+  var xref = largo, t = 'xref\n0 ' + (total + 1) + '\n0000000000 65535 f \n';
+  for (var k = 1; k <= total; k++) t += ('0000000000' + offs[k]).slice(-10) + ' 00000 n \n';
+  poner(t + 'trailer\n<< /Size ' + (total + 1) + ' /Root 1 0 R >>\nstartxref\n' + xref + '\n%%EOF\n');
+  var out = new Uint8Array(largo), pos = 0;
+  for (var q = 0; q < partes.length; q++) { out.set(partes[q], pos); pos += partes[q].length; }
+  return out;
+}
+function nombreArchivo(ext){
+  var l = SAL.lista, F = FORMATOS[SAL.fmt];
+  return 'Etiquetas_' + l[0].p + (l.length > 1 ? '_a_' + l[l.length - 1].p : '') + '_' + F.w + 'x' + F.h + 'mm.' + ext;
+}
+function bajar(blob, nombre){
+  var a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = nombre;
+  document.body.appendChild(a); a.click();
+  setTimeout(function(){ URL.revokeObjectURL(a.href); a.parentNode.removeChild(a); }, 4000);
+}
+function salPdf(){
+  var F = FORMATOS[SAL.fmt];
+  if (!SAL.imgs.length) return;
+  var ims = SAL.imgs.map(function(s){
+    return { jpg: base64ABytes(s.c.toDataURL('image/jpeg', 0.95).split(',')[1]), wpx: s.c.width, hpx: s.c.height };
+  });
+  bajar(new Blob([armarPdf(ims, F.w, F.h)], { type: 'application/pdf' }), nombreArchivo('pdf'));
+  $('salMsg').innerHTML = '<p class="mut">Se descargó ' + esc(nombreArchivo('pdf')) + '. Si no lo ve, búsquelo en Descargas.</p>';
+}
+function salImagenes(){
+  if (!SAL.imgs.length) return;
+  Promise.all(SAL.imgs.map(function(s){
+    return new Promise(function(ok){ s.c.toBlob(function(b){ ok(new File([b], s.nombre + '.png', { type: 'image/png' })); }, 'image/png'); });
+  })).then(function(archivos){
+    if (navigator.canShare && navigator.canShare({ files: archivos })) {
+      navigator.share({ files: archivos, title: 'Etiquetas Mister Pacas' }).catch(function(){});
+      return;
+    }
+    archivos.forEach(function(f, i){ setTimeout(function(){ bajar(f, f.name); }, i * 400); });
+    $('salMsg').innerHTML = '<p class="mut">Se descargaron ' + archivos.length + ' imágenes. Si el navegador pregunta, permita descargar varios archivos.</p>';
   });
 }
 
