@@ -151,7 +151,7 @@
 // ===================== CONEXIÓN CON EL APPS SCRIPT =====================
 // Único dato que hay que cambiar: la dirección /exec de la implementación del Apps Script.
 var API = 'https://script.google.com/macros/s/AKfycbxbG51foZgJ69bDHuOMQqaRTiYBmQkM91k1gqymB5qS0cRHbezuYkwcfUWcbBvkLPX-Ug/exec';
-var VERSION_APP = '1.1';
+var VERSION_APP = '1.2';
 var ESPERA_MS = 60000;
 var ENVIAR_TRAS_MS = 4000;      // se envía solo, 4 segundos después del último cambio
 
@@ -773,9 +773,11 @@ function prOtroArticulo(){
   pasoEtiqueta(pr + ': ¿qué artículo es?', '');
 }
 function prEncontrada(pr, x){
-  var fuera = x.s && ['EN CASA', 'ABIERTA'].indexOf(String(x.s).toUpperCase()) < 0;
+  var porConf = String(x.s).toUpperCase() === 'POR CONFIRMAR';
+  var fuera = x.s && !porConf && ['EN CASA', 'ABIERTA'].indexOf(String(x.s).toUpperCase()) < 0;
   $('prRes').innerHTML = '<div class="caja ' + (fuera ? 'av' : 'ok') + '"><b>' + esc(x.m) + '</b><br>' + esc(x.e) + ' · <span class="cod">' + pr + '</span>' +
     (x.s ? '<br>Estado en el registro: ' + esc(x.s) : '') + (x.a ? '<br>Código de apertura: <span class="cod">' + esc(x.a) + '</span>' : '') +
+    (porConf ? '<br><b>Llegó en un viaje que todavía no está en Zoho.</b> Cuéntela igual.' : '') +
     (fuera ? '<br><b>Según el registro ya no debería estar aquí.</b> Cuéntela igual si la tiene enfrente.' : '') + '</div>' +
     '<button class="grande pri" onclick="prComo(\'' + pr + '\')"><b>Seguir</b></button>';
   PASO.x = x;
