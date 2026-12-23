@@ -12,7 +12,7 @@
 <!--
   MISTER PACAS · Registro de pacas (código PR-) · página del teléfono · versión 1.3 · 18/12/2026
   Va en GitHub Pages: novedades/registro/index.html
-  Usa el MISMO Apps Script que la Toma física (versión 1.2): la línea  var API = '...'  es la misma dirección /exec.
+  Usa el MISMO Apps Script que la Toma física (versión 1.3 o más nueva): la línea  var API = '...'  es la misma dirección /exec.
   Cada paca recibe el siguiente código PR- (PR-00001, PR-00002…). El número lo pone el Apps Script, nunca el teléfono,
   así dos personas registrando a la vez no sacan el mismo.
   Etiquetas (1.3): 2 stickers por paca para impresora térmica: uno con el QR grande y el código, otro con código,
@@ -186,7 +186,7 @@
 // ===================== CONEXIÓN CON EL APPS SCRIPT =====================
 // Único dato que hay que cambiar: la dirección /exec del Apps Script (la MISMA de la Toma física).
 var API = 'https://script.google.com/macros/s/AKfycbxbG51foZgJ69bDHuOMQqaRTiYBmQkM91k1gqymB5qS0cRHbezuYkwcfUWcbBvkLPX-Ug/exec';
-var VERSION_APP = 'registro-1.3';
+var VERSION_APP = 'registro-1.4';
 var ESPERA_MS = 60000;
 var QR_URL = 'https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js';
 var QR_SRI = 'sha384-8FWZA6BGMXhsfO+BLtrJK0We6gg5o1JyO8xQm6peWDEUs17ACA5ziE/NIAkl9z2k';
@@ -394,7 +394,7 @@ function pintarRegistros(donde, l, vacio){
     var x = l[i]; VISTOS[x.p] = x;
     var mal = ['EN CASA', 'ABIERTA'].indexOf(String(x.s).toUpperCase()) < 0;
     h += '<div class="lin"><div class="q"><b><span class="cod">' + esc(x.p) + '</span> · ' + esc(x.m) + '</b><small>' + esc(x.e) + ' · ' + esc(x.c) +
-      (x.a ? ' · apertura <span class="cod">' + esc(x.a) + '</span>' + (vivoDe(x.a) ? ' · en vivo <span class="cod">' + esc(vivoDe(x.a)) + '</span>' : '') : '') + ' · ' + esc(x.l) + ' · ' + esc(x.f) + ' · ' + esc(x.q) + '</small>' +
+      (x.a ? ' · apertura <span class="cod">' + esc(x.a) + '</span>' + (vivoDe(x.a) ? ' · en vivo <span class="cod">' + esc(vivoDe(x.a)) + '</span>' : '') : '') + ' · ' + esc(x.l) + ' · ' + esc(x.f) + ' · ' + esc(x.q) + (x.v ? ' · 🚚 ' + esc(x.v) : '') + '</small>' +
       (mal ? '<small><span class="chip am">' + esc(x.s) + '</span></small>' : '') + '</div>' +
       '<div class="c"><button class="btn" style="margin:0" onclick="imprimirUno(\'' + esc(x.p) + '\',\'' + donde + '\')">🖨️</button></div></div>';
   }
@@ -427,9 +427,30 @@ function escogerComo(i){
   PASO.como = COMO[i].v; PASO.fmt = COMO[i].fmt;
   PASO.alEscoger = function(m){ PASO.modelo = m.m; PASO.etq = m.e; pasoCantidad(); };
   PASO.ape = ''; PASO.pa = null;
-  if (PASO.como === 'Sellada') return pasoEtiqueta('¿Qué artículo es?', 'pasoComo()');
+  PASO.viaje = '';
+  if (PASO.como === 'Sellada') return pasoLlegada();
   if (PASO.pre) return elegirPA(PASO.pre);
   pasoCodigo();
+}
+
+// ----- Sellada: ¿llega en un viaje? (1.4) -----
+function pasoLlegada(){
+  abrirHoja(arriba('¿Llega en un viaje?', 'pasoComo()') +
+    '<button class="grande pri" onclick="pasoViaje()"><b>🚚 Sí, llega en un viaje</b><span>Queda POR CONFIRMAR hasta que esté cargada en Zoho</span></button>' +
+    '<button class="grande" onclick="sinViaje()"><b>No, ya estaba o se armó aquí</b><span>Queda EN CASA</span></button>');
+}
+function sinViaje(){ PASO.viaje = ''; pasoEtiqueta('¿Qué artículo es?', 'pasoLlegada()'); }
+function pasoViaje(){
+  var d = new Date(), hoy = 'Viaje ' + ('0' + d.getDate()).slice(-2) + '-' + ('0' + (d.getMonth() + 1)).slice(-2);
+  abrirHoja(arriba('¿Cuál viaje?', 'pasoLlegada()') + '<p>Use el mismo nombre para todas las pacas de este viaje:</p>' +
+    '<input type="text" id="inViaje" autocomplete="off" maxlength="40" value="' + esc(leerLocal('rp_viaje') || hoy) + '" onkeyup="if(event.keyCode===13)ponerViaje()">' +
+    '<div id="viajeRes"></div><button class="btn pri" style="margin-top:8px" onclick="ponerViaje()">Seguir</button>');
+}
+function ponerViaje(){
+  var v = String($('inViaje').value || '').replace(/\s+/g, ' ').trim();
+  if (!v) { $('viajeRes').innerHTML = '<div class="caja mal">Escriba el nombre del viaje.</div>'; return; }
+  PASO.viaje = v; guardarLocal('rp_viaje', v);
+  pasoEtiqueta('¿Qué artículo es?', 'pasoViaje()');
 }
 
 // ----- Abierta o media: primero el código de PACAS APERTURADAS -----
@@ -551,7 +572,7 @@ function cajaPA(k){
 }
 function pasoCantidad(){
   PASO.cid = '';
-  var h = arriba('Registrar', PASO.como === 'Sellada' ? 'pasoComo()' : (PASO.pa ? 'elegirPA(PASO.pa)' : 'pasoCodigo()')) + '<div class="caja"><b>' + esc(PASO.modelo) + '</b><br>' + esc(PASO.etq) + ' · ' + esc(PASO.como) + ' · ' + esc(PASO.lugar) + '</div>';
+  var h = arriba('Registrar', PASO.como === 'Sellada' ? 'pasoLlegada()' : (PASO.pa ? 'elegirPA(PASO.pa)' : 'pasoCodigo()')) + '<div class="caja"><b>' + esc(PASO.modelo) + '</b><br>' + esc(PASO.etq) + ' · ' + esc(PASO.como) + ' · ' + esc(PASO.lugar) + (PASO.viaje ? '<br>🚚 ' + esc(PASO.viaje) + ' · POR CONFIRMAR' : '') + '</div>';
   if (PASO.como === 'Sellada') {
     PASO.cant = PASO.cant || 1;
     h += '<p>¿Cuántas pacas iguales va a registrar? Cada una lleva su propio código.</p>' +
@@ -590,7 +611,7 @@ function registrar(){
   ENVIANDO = true;
   $('bRegT').textContent = 'Registrando…';
   api('registrar', { registro: { cid: PASO.cid, lugar: PASO.lugar, zona: PASO.zona, etq: PASO.etq, modelo: PASO.modelo, como: PASO.como,
-    cantidad: PASO.cant, apertura: ape, nota: $('inNota').value, version: VERSION_APP } }).then(function(r){
+    cantidad: PASO.cant, apertura: ape, nota: $('inNota').value, viaje: PASO.viaje || '', version: VERSION_APP } }).then(function(r){
     ENVIANDO = false;
     LISTO = r.pacas || [];
     cerrarHoja();
@@ -606,7 +627,9 @@ function mostrarListo(r){
   var rango = cods.length > 1 ? cods[0] + ' a ' + cods[cods.length - 1] : cods[0];
   $('listoCaja').innerHTML = '<div class="caja ok"><b>✓ ' + (cods.length === 1 ? 'Paca registrada' : cods.length + ' pacas registradas') + '</b>' +
     (r.repetido ? '<br>(Ya estaban registradas: son los mismos códigos.)' : '') + '<div class="codigos">' + esc(rango) + '</div>' +
-    esc(LISTO[0] ? LISTO[0].m : '') + '<br><span class="mut">' + esc(LISTO[0] ? LISTO[0].e + ' · ' + LISTO[0].c + ' · ' + LISTO[0].l : '') + '</span></div>' +
+    esc(LISTO[0] ? LISTO[0].m : '') + '<br><span class="mut">' + esc(LISTO[0] ? LISTO[0].e + ' · ' + LISTO[0].c + ' · ' + LISTO[0].l : '') + '</span>' +
+    (LISTO[0] && LISTO[0].v ? '<br><b>POR CONFIRMAR</b> · 🚚 ' + esc(LISTO[0].v) : '') + '</div>' +
+    (PASO.viaje && LISTO[0] && LISTO[0].s !== 'POR CONFIRMAR' ? '<div class="caja mal">El servidor no guardó el viaje. Falta actualizar el Apps Script a la versión 1.3.</div>' : '') +
     '<p class="mut">Escriba el código en la paca o imprima la etiqueta ahora. Si no puede imprimir ahora, la encuentra después en "Buscar o volver a imprimir".</p>';
   $('listoN').textContent = (cods.length === 1 ? '1 paca' : cods.length + ' pacas') + ' · sticker del QR y sticker de datos';
   pagina('pListo');
