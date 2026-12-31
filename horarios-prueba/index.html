@@ -23,7 +23,9 @@
 
   NUEVO EN 3.2: cada pendiente dice qué tiene cargado y qué le falta; un envío sin
   respuesta se comprueba solo y nunca se guarda dos veces; lo que se está escribiendo
-  queda en el celular; la lista se actualiza sola sin tocar el formulario.
+  queda en el celular; la lista se actualiza sola sin tocar el formulario. Al abrir se ve
+  la última lista de este celular mientras la hoja contesta, y guardar no espera el
+  recálculo de la hoja.
 
   SI CAMBIA LA URL DEL APPS SCRIPT (solo si se crea una implementación NUEVA en
   vez de editar la existente) se cambia únicamente la constante API de abajo.
@@ -290,33 +292,58 @@ function filtroSesion(v){
 }
 function iniciar(){
   $('listaP').innerHTML = '<div class="loader">Cargando…</div>';
-  cargarPendientes();   // a la vez que la configuración: abre antes
+  if (!CFG) abrirConLoUltimo();
+  cargarPendientes(true);   // a la vez que la configuración: abre antes
   apiGet('getConfig').then(function(c){
-    CFG = c;
-    llenarSelect('fEmpleado', mapNombre(c.empleados), '— elegir —');
-    llenarSelect('fTipo', c.tipos, '— elegir —');
-    llenarSelect('fEmp', mapNombre(c.empleados), 'Todos');
-    $('segAut').innerHTML = botones(c.autorizan);
-    $('segReg').innerHTML = botones(c.registran);
-    seg('segAut', function(v){ aut = v; });
-    seg('segAutz', function(v){ autz = v; });
-    seg('segTurno', function(v){ turno = v; onTurno(); });
-    seg('segReg', function(v){ fijarReg(v); });
-    var guardado = leerLocal('nov_reg');
-    fijarReg(contiene(c.registran, guardado) ? guardado : c.registran[0]);
-    setFecha(c.hoy);
-    onTipo();
-    $('fEmp').value = filtroSesion();
-    recuperarBorrador();
-    LISTA_OK = true;
-    if (MES) pintarPendientes(); else if (!CARGANDO) cargarPendientes();
+    guardarLocal('nov_cfg', JSON.stringify(c));
+    if (CFG && sinHoy(CFG) === sinHoy(c)) CFG = c;            // igual que la guardada: no se toca nada
+    else if (!CFG || !hayFormulario()) ponerConfig(c);
+    if (!MES && !CARGANDO) cargarPendientes();
     revisarEnvioPendiente();
   }, function(e){
+    if (CFG){ revisarEnvioPendiente(); return; }              // se sigue con lo guardado en el celular
     LISTA_OK = false;
     $('listaP').innerHTML = '<div class="card"><div class="msg err">No se pudo cargar la aplicación.<br>' + esc(e && e.message ? e.message : e) +
       '</div><button class="btn full" onclick="iniciar()">Reintentar</button></div>';
     clearTimeout(REINTENTO); REINTENTO = setTimeout(function(){ if (!CFG) iniciar(); }, 60000);   // vuelve a probar sola
   });
+}
+function ponerConfig(c){
+  CFG = c;
+  llenarSelect('fEmpleado', mapNombre(c.empleados), '— elegir —');
+  llenarSelect('fTipo', c.tipos, '— elegir —');
+  llenarSelect('fEmp', mapNombre(c.empleados), 'Todos');
+  $('segAut').innerHTML = botones(c.autorizan);
+  $('segReg').innerHTML = botones(c.registran);
+  seg('segAut', function(v){ aut = v; });
+  seg('segAutz', function(v){ autz = v; });
+  seg('segTurno', function(v){ turno = v; onTurno(); });
+  seg('segReg', function(v){ fijarReg(v); });
+  var guardado = leerLocal('nov_reg');
+  fijarReg(contiene(c.registran, guardado) ? guardado : c.registran[0]);
+  setFecha(c.hoy);
+  onTipo();
+  $('fEmp').value = filtroSesion();
+  recuperarBorrador();
+  LISTA_OK = true;
+  if (MES) pintarPendientes();
+}
+function sinHoy(c){ var o = {}; for (var k in c) if (k !== 'hoy' && k !== 'usuario') o[k] = c[k]; return JSON.stringify(o); }
+function hoyAqui(){ var d = new Date(); return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); }
+// La hoja tarda varios segundos en contestar. Mientras tanto se ve la última lista que
+// tuvo este celular, con su hora, y se cambia por la nueva apenas llega.
+function abrirConLoUltimo(){
+  var c = null, l = null;
+  try { c = JSON.parse(leerLocal('nov_cfg') || 'null'); l = JSON.parse(leerLocal('nov_lista') || 'null'); } catch(e){}
+  if (!c || !c.empleados || !c.registran || !c.efectosPorTipo) return;
+  c.hoy = hoyAqui();
+  if (l && l.r && l.r.items && l.dia === c.hoy){
+    MES = l.r; PEND = l.r.items; ULT_OK = Math.min(l.t, Date.now()); $('mesTxt').innerHTML = esc(MESES[MES.mes] + ' ' + MES.anio);
+  }
+  ponerConfig(c); pintarAct();
+}
+function recordarLista(){
+  if (MES && ULT_OK && !$('fHoy').checked) guardarLocal('nov_lista', JSON.stringify({ t: ULT_OK, dia: hoyAqui(), r: { version: MES.version, anio: MES.anio, mes: MES.mes, items: PEND } }));
 }
 function botones(arr){
   var h = '';
@@ -398,11 +425,13 @@ function normHora(v){
 // ---------- Pendientes ----------
 var MESES = ['','Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
 var MES = null, TAB = 'P', LISTA_OK = false;   // MES: datos del mes ya recibidos
+var POR_VER = {};     // días recién guardados de los que falta saber cómo quedaron
+var CTX_YA = false;   // el día del formulario ya estaba registrado cuando se abrió
 var CARGANDO = null, PEDIDO = 0, ULT_OK = 0, FALLOS = 0, VER_YA = false, HUELLA = '';
 
 function clave(p){ return p.fecha + '|' + p.empleado; }
 function buscarPend(k){ for (var i = 0; i < PEND.length; i++) if (clave(PEND[i]) === k) return PEND[i]; return null; }
-function abiertos(){ var o = []; for (var i = 0; i < PEND.length; i++) if (PEND[i].abierto !== false) o.push(PEND[i]); return o; }
+function abiertos(){ var o = []; for (var i = 0; i < PEND.length; i++) if (PEND[i].abierto !== false && !POR_VER[clave(PEND[i])]) o.push(PEND[i]); return o; }
 
 // silencioso = la pide el refresco automático: la lista que se ve no se borra.
 function cargarPendientes(silencioso){
@@ -412,7 +441,8 @@ function cargarPendientes(silencioso){
   pintarAct();
   return apiGet('getPendientes', { incluirHoy: $('fHoy').checked ? 'true' : 'false' }).then(function(r){
     if (mio !== PEDIDO) return;
-    CARGANDO = null; ULT_OK = Date.now(); FALLOS = 0; MES = r; PEND = r.items;
+    CARGANDO = null; ULT_OK = Date.now(); FALLOS = 0; MES = r; PEND = r.items; POR_VER = {};
+    recordarLista(); avisarSiYaEsta();
     $('mesTxt').innerHTML = esc(MESES[r.mes] + ' ' + r.anio);
     if (LISTA_OK) pintarPendientes();
     pintarAct();
@@ -424,9 +454,15 @@ function cargarPendientes(silencioso){
     pintarAct();
   });
 }
+// Alguien más resolvió el día mientras aquí se escribía la novedad
+function avisarSiYaEsta(){
+  if (!ctxPend || ENVIANDO || $('modal').className.indexOf('hide') < 0 || !CFG || ctxPend.split('|')[0] >= CFG.hoy) return;
+  var p = buscarPend(ctxPend);
+  if (!p || (p.abierto === false && !CTX_YA)) $('borrBox').innerHTML = '<div class="msg warn">Este día ya no sale como pendiente: alguien lo registró hace un momento. Revíselo antes de guardar.</div>';
+}
 function hhmm(t){ var d = new Date(t); return pad2(d.getHours()) + ':' + pad2(d.getMinutes()); }
 function pintarAct(){
-  var t = CARGANDO ? (ULT_OK ? 'Actualizando…' : '') : ULT_OK ? 'Lista de las ' + hhmm(ULT_OK) + '. Se actualiza sola.' : '';
+  var t = CARGANDO ? (ULT_OK ? 'Lista de las ' + hhmm(ULT_OK) + '. Actualizando…' : '') : ULT_OK ? 'Lista de las ' + hhmm(ULT_OK) + '. Se actualiza sola.' : '';
   if (!CARGANDO && FALLOS && ULT_OK) t = 'Sin conexión. Se ve la lista de las ' + hhmm(ULT_OK) + '.';
   $('actTxt').innerHTML = esc(t);
 }
@@ -442,6 +478,8 @@ function bloqueYa(p){
   return '<div class="ya"><b>Ya cargado ese día</b>' + h + '</div>' + (p.falta ? '<div class="' + (p.abierto === false ? 'mut" style="margin-top:6px' : 'falta') + '">' + esc(estadoHM(p.falta)) + '</div>' : '');
 }
 function tarjeta(p){
+  if (POR_VER[clave(p)]) return '<div class="card"><div class="row between"><span class="emp">' + esc(p.empleado) + '</span><span class="chip">' + esc(p.tipoDia) + '</span></div>' +
+    '<div class="estado e-ok">✔ Guardada en la fila ' + esc(POR_VER[clave(p)]) + '</div><div class="mut">La hoja está calculando cómo quedó el día.</div></div>';
   var cls = p.estado.indexOf('⛔') === 0 ? 'e-err' : 'e-warn';
   var motivo = [p.motEnt, p.motSal].filter(Boolean).join(' · ');
   return '<div class="card">' +
@@ -483,7 +521,20 @@ function aplicarDia(d){
   var q = [], k = clave(d), estaba = false;
   for (var i = 0; i < PEND.length; i++) if (clave(PEND[i]) === k){ estaba = true; if (d.accion) q.push(d); } else q.push(PEND[i]);
   if (estaba) PEND = q;
-  pintarPendientes(); pintarAct();
+  delete POR_VER[k];
+  recordarLista(); pintarPendientes(); pintarAct();
+}
+
+// Después de guardar: la novedad ya está en la hoja; falta que Registro recalcule el día.
+function verDia(fecha, empleado, fila, listo){
+  var k = fecha + '|' + empleado;
+  PEDIDO++; CARGANDO = null;   // una lista pedida antes de guardar ya no sirve
+  if (fila){ POR_VER[k] = fila; pintarPendientes(); }
+  pintarAct();
+  apiGet('estadoDia', { fecha: fecha, empleado: empleado }).then(function(r){
+    if (r.dia) aplicarDia(r.dia); else if (fila) cargarPendientes(true);
+    if (listo) listo(r.dia);
+  }, function(){ if (fila) cargarPendientes(true); if (listo) listo(null); });
 }
 
 // Sugerencias según el ESTADO del Registro (manual, sección 5)
@@ -505,7 +556,7 @@ function acciones(p){
 
 function resolver(kp, k){
   var p = buscarPend(kp); if (!p){ pintarPendientes(); return; }
-  limpiar(true); ctxPend = kp;
+  limpiar(true); ctxPend = kp; CTX_YA = p.abierto === false; $('borrBox').innerHTML = '';
   setFecha(p.fecha); $('fEmpleado').value = p.empleado;
   function m(re){ var r = p.estado.match(re); return r ? num(r[1]) : ''; }
   var tipo = '', ef = '', d = '', h = '', f = '', mot = '';
@@ -739,18 +790,22 @@ function guardada(r, env){
   $('modTit').innerHTML = r.actualizada ? 'Fila actualizada' : 'Novedad guardada';
   $('resBox').innerHTML = '<div class="msg ' + (cls === 'err' ? 'err' : 'ok') + '">' + (r.actualizada ? 'Actualizada' : r.repetida || r.guardada ? 'Ya había quedado guardada' : 'Guardada') + ' en la fila ' + r.fila + '.' +
     (c && c !== 'OK' ? '<br>Control: <b>' + esc(c) + '</b>' : '') + (r.horasEfectivas ? '<br>Horas efectivas: ' + esc(r.horasEfectivas) : '') +
-    (cls === 'err' ? '<br>La fila quedó con error: corríjala en la hoja.' : '') + '</div>' + comoQuedo(r.dia);
-  REF_DE = ''; olvidarBorrador(); limpiar(); aplicarDia(r.dia);
-  if (!r.dia) cargarPendientes(true);
+    (cls === 'err' ? '<br>La fila quedó con error: corríjala en la hoja.' : '') + '</div><div id="diaBox"><div class="msg warn">La hoja está calculando cómo quedó el día. Puede seguir: ya está guardada.</div></div>';
+  REF_DE = ''; olvidarBorrador(); limpiar();
+  mostrarDia(env.novedad, r.fila, false);
   botonesModal('Listo', function(){ cerrar(); tab('P'); }, '');
+}
+function mostrarDia(n, fila, noGuardo){
+  var caja = $('diaBox');   // si ya se cerró la ventana, solo cambia la lista
+  verDia(n.fecha, n.empleado, fila, function(d){ if (caja) caja.innerHTML = comoQuedo(d, noGuardo); });
 }
 function rechazada(r, env){
   var h = '<div class="msg err">';
   for (var j = 0; j < r.errores.length; j++) h += (j ? '<br>' : '') + esc(r.errores[j]);
   h += '</div>';
-  if (r.dia){ h += r.igual || !r.dia.accion || r.dia.abierto === false ? comoQuedo(r.dia, true) : ''; aplicarDia(r.dia); }
+  if (r.igual) h += '<div id="diaBox"><div class="msg warn">Miro cómo está ese día…</div></div>';
   $('resBox').innerHTML = h;
-  if (r.igual){ REF_DE = ''; olvidarBorrador(); limpiar(); botonesModal('Entendido', function(){ cerrar(); tab('P'); }, ''); return; }
+  if (r.igual){ mostrarDia(env.novedad, '', true); REF_DE = ''; olvidarBorrador(); limpiar(); botonesModal('Entendido', function(){ cerrar(); tab('P'); }, ''); return; }
   if (r.reemplazable){
     var v = r.previas[0], n = env.novedad, co = n.tipo === 'CORRECCION DE MARCAJE';
     $('resBox').innerHTML += '<table class="prev"><tr><td>Fila ' + v.fila + ' ahora</td><td>' + esc(resumenFila(v.desde, v.hasta, v.horas, v.efecto)) + '</td></tr><tr><td>Quedaría</td><td>' +
@@ -782,7 +837,7 @@ function revisarEnvioPendiente(soloAviso){
   pintar('<div class="mut">Compruebo si quedó guardada ' + q + '…</div>');
   apiGet('estadoEnvio', { ref: n.ref }).then(function(r){
     if (ENVIANDO) return;
-    if (r.guardada){ guardarLocal('nov_envio', ''); olvidarBorrador(); limpiar(); aplicarDia(r.dia);
+    if (r.guardada){ guardarLocal('nov_envio', ''); olvidarBorrador(); limpiar(); verDia(n.fecha, n.empleado, r.fila);
       pintar('<div class="msg ok">Sí quedó guardada ' + q + ', en la fila ' + r.fila + '.</div>', '<button class="btn" onclick="$(\'avisoEnvio\').innerHTML=\'\'">Entendido</button>'); }
     else pintar('<div class="msg warn">No quedó guardada ' + q + '.</div>', bot);
   }, function(){ if (!ENVIANDO) pintar('<div class="msg warn">Falta confirmar ' + q + '.</div>', bot); });
