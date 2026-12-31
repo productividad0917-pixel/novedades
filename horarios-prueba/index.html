@@ -1,0 +1,882 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#8a4b08">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="PRUEBA Novedades">
+<title>PRUEBA · Novedades de horario</title>
+<link rel="icon" href="data:,">
+<!--
+  PÁGINA DE PRUEBA de la 3.2 · NO ES LA APP DEL EQUIPO · 31/12/2026
+
+  Esta página vive en GitHub Pages (fuera de Google) y le pide los datos al
+  Apps Script por internet. Esas peticiones no llevan cookies de Google, por eso
+  abre igual en Android, iPhone y computadora, con varias cuentas o sin ninguna.
+
+  No pide clave: cada novedad exige elegir quién la registra (queda como nota
+  en la celda del Motivo). Requiere en el Apps Script: Codigo.gs versión 3.2, implementado con
+  "Ejecutar como: Yo" y "Quién tiene acceso: Cualquier persona".
+
+  NUEVO EN 3.2: cada pendiente dice qué tiene cargado y qué le falta; un envío sin
+  respuesta se comprueba solo y nunca se guarda dos veces; lo que se está escribiendo
+  queda en el celular; la lista se actualiza sola sin tocar el formulario.
+
+  SI CAMBIA LA URL DEL APPS SCRIPT (solo si se crea una implementación NUEVA en
+  vez de editar la existente) se cambia únicamente la constante API de abajo.
+
+  Escrito en JavaScript clásico (sin funciones flecha ni plantillas) para que
+  corra también en celulares viejos.
+-->
+<style>
+  :root{--bg:#f4f5f7;--card:#fff;--tx:#1d2330;--mut:#6b7280;--pri:#8a4b08;--ok:#15803d;--warn:#b45309;--err:#b91c1c;--bd:#e5e7eb}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;background:var(--bg);color:var(--tx);font-size:16px;
+       padding-bottom:env(safe-area-inset-bottom)}
+  header{position:-webkit-sticky;position:sticky;top:0;z-index:5;background:var(--pri);color:#fff;
+         padding:12px 14px;padding-top:calc(12px + env(safe-area-inset-top))}
+  header h1{margin:0;font-size:17px;font-weight:600}
+  header small{opacity:.85}
+  .tabs{display:-webkit-box;display:flex;background:#fff;border-bottom:1px solid var(--bd)}
+  .tabs button{-webkit-box-flex:1;flex:1;padding:12px;border:0;background:none;font-size:15px;color:var(--mut);border-bottom:3px solid transparent;font-family:inherit}
+  .tabs button.on{color:var(--pri);border-bottom-color:var(--pri);font-weight:600}
+  .badge{display:inline-block;min-width:20px;padding:1px 6px;border-radius:10px;background:var(--err);color:#fff;font-size:12px;margin-left:4px}
+  main{padding:12px;max-width:640px;margin:0 auto}
+  .card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:12px;margin-bottom:10px}
+  .row{display:-webkit-box;display:flex;align-items:center;flex-wrap:wrap}
+  .row > * + *{margin-left:8px}
+  .between{justify-content:space-between}
+  .emp{font-weight:600}
+  .mut{color:var(--mut);font-size:13px}
+  .estado{margin:6px 0;font-size:14px;font-weight:600}
+  .e-err{color:var(--err)} .e-warn{color:var(--warn)} .e-ok{color:var(--ok)}
+  .chip{font-size:12px;padding:2px 8px;border-radius:10px;background:#eef2f7;color:#334155}
+  .acc{margin-top:4px}
+  .acc .btn{margin:4px 6px 0 0}
+  .btn{display:inline-block;border:1px solid var(--pri);background:#fff;color:var(--pri);border-radius:8px;padding:9px 12px;font-size:14px;font-family:inherit;cursor:pointer}
+  .btn.pri{background:var(--pri);color:#fff}
+  .btn.full{display:block;width:100%;padding:14px;font-size:16px}
+  .btn:disabled{opacity:.5}
+  label{display:block;font-size:13px;color:var(--mut);margin:12px 0 4px}
+  input,select,textarea{width:100%;padding:11px;border:1px solid var(--bd);border-radius:8px;font-size:16px;background:#fff;color:var(--tx);font-family:inherit;-webkit-appearance:none;appearance:none}
+  select{background-image:linear-gradient(45deg,transparent 50%,#888 50%),linear-gradient(135deg,#888 50%,transparent 50%);
+         background-position:calc(100% - 18px) 50%,calc(100% - 13px) 50%;background-size:5px 5px;background-repeat:no-repeat;padding-right:30px}
+  input[type=checkbox]{width:auto;-webkit-appearance:checkbox;appearance:checkbox}
+  textarea{min-height:70px}
+  .seg{display:-webkit-box;display:flex}
+  .seg button{-webkit-box-flex:1;flex:1;padding:11px 4px;border:1px solid var(--bd);border-radius:8px;background:#fff;font-size:14px;margin-right:6px;color:var(--tx);font-family:inherit}
+  .seg button:last-child{margin-right:0}
+  .seg button.on{background:var(--pri);color:#fff;border-color:var(--pri)}
+  .hint{font-size:12px;color:var(--mut);margin-top:4px}
+  .msg{padding:10px;border-radius:8px;margin:10px 0;font-size:14px}
+  .msg.err{background:#fef2f2;color:var(--err)} .msg.ok{background:#f0fdf4;color:var(--ok)} .msg.warn{background:#fffbeb;color:var(--warn)}
+  .hide{display:none!important}
+  .grid2{display:-webkit-box;display:flex}
+  .grid2 > div{-webkit-box-flex:1;flex:1}
+  .grid2 > div + div{margin-left:8px}
+  .modal{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.45);z-index:20;display:-webkit-box;display:flex;-webkit-box-align:end;align-items:flex-end}
+  .sheet{background:#fff;width:100%;max-width:640px;margin:0 auto;border-radius:16px 16px 0 0;padding:16px;
+         padding-bottom:calc(16px + env(safe-area-inset-bottom));max-height:85vh;overflow:auto;-webkit-overflow-scrolling:touch}
+  table.prev{width:100%;border-collapse:collapse;font-size:14px}
+  table.prev td{padding:6px 4px;border-bottom:1px solid var(--bd);vertical-align:top;word-break:break-word}
+  table.prev td:first-child{color:var(--mut);width:40%}
+  .loader{text-align:center;color:var(--mut);padding:30px}
+  .ya{margin-top:8px;padding:8px 10px;border-radius:8px;background:#eef2f7;color:#334155;font-size:13px}
+  .falta{margin-top:6px;font-size:14px;color:var(--warn);font-weight:600}
+  .act{font-size:12px;color:var(--mut);margin-top:6px}
+  .plegar{width:100%;text-align:left;border:1px solid var(--bd);background:#fff;border-radius:12px;padding:12px;font-size:14px;color:var(--mut);font-family:inherit;margin:8px 0 10px}
+  .pie{text-align:center;color:var(--mut);font-size:12px;padding:6px 0 18px}
+  .fecha-h{font-size:13px;font-weight:600;color:var(--mut);margin:14px 2px 6px;text-transform:uppercase}
+</style>
+</head>
+<body>
+<header>
+  <h1>PRUEBA · Novedades de horario</h1><small id="hdrSub">Mister Pacas</small>
+</header>
+<div style="background:#fde68a;color:#7c2d12;padding:10px 14px;font-size:14px;font-weight:600;text-align:center">Es una PRUEBA en una copia de la hoja. Nada de lo que guarde aquí llega a la nómina.</div>
+
+<div id="app">
+<div class="tabs">
+  <button id="tabP" class="on" onclick="tab('P')">Pendientes <span id="badge" class="badge hide">0</span></button>
+  <button id="tabN" onclick="tab('N')">Nueva novedad</button>
+</div>
+
+<main>
+  <div id="avisoEnvio"></div>
+  <!-- ========== PENDIENTES ========== -->
+  <section id="secP">
+    <div class="card">
+      <div class="row between">
+        <div><b id="mesTxt">—</b><div class="mut">Días cerrados que necesitan una novedad</div></div>
+        <button class="btn" onclick="cargarPendientes()" aria-label="Actualizar la lista">↻</button>
+      </div>
+      <div class="act" id="actTxt"></div>
+      <label for="fEmp">Filtrar por empleado</label>
+      <select id="fEmp" onchange="filtroSesion(this.value);pintarPendientes()"><option value="">Todos</option></select>
+      <label style="color:var(--tx)"><input type="checkbox" id="fHoy" onchange="cargarPendientes()"> Incluir el día de hoy</label>
+    </div>
+    <div id="listaP"><div class="loader">Cargando…</div></div>
+  </section>
+
+  <!-- ========== NUEVA NOVEDAD ========== -->
+  <section id="secN" class="hide">
+    <div id="borrBox"></div>
+    <div id="ctxBox" class="card hide"></div>
+    <div class="card">
+      <label>¿Quién está registrando?</label>
+      <div class="seg" id="segReg"></div>
+      <div class="hint">Queda anotado en la hoja junto a la novedad.</div>
+
+      <label for="fFecha">Fecha del hecho</label>
+      <input type="date" id="fFecha" onchange="onCambio()">
+      <div id="fechaHint" class="hint"></div>
+
+      <label for="fEmpleado">Empleado</label>
+      <select id="fEmpleado" onchange="onCambio()"></select>
+      <div id="horHint" class="hint"></div>
+
+      <label for="fTipo">Tipo de novedad</label>
+      <select id="fTipo" onchange="onTipo()"></select>
+      <div id="tipoHint" class="hint"></div>
+
+      <div id="bVerif" class="hide">
+        <label for="fVerif">¿Cómo se verificó la hora real?</label>
+        <select id="fVerif">
+          <option value="">— elegir —</option>
+          <option>Verificado en cámara</option>
+          <option>Verificado por aviso en el momento</option>
+          <option>Verificado en grupo de trabajo</option>
+        </select>
+      </div>
+
+      <div id="bTurno" class="hide">
+        <label>Turno estándar de sábado (opcional)</label>
+        <div class="seg" id="segTurno">
+          <button type="button" data-v="">Horas reales</button>
+          <button type="button" data-v="1">Turno 1<br>07:30–11:30</button>
+          <button type="button" data-v="2">Turno 2<br>10:00–14:00</button>
+        </div>
+      </div>
+
+      <div id="bHoras2" class="grid2">
+        <div><label id="lDesde" for="fDesde">Hora desde</label><input type="time" id="fDesde" onchange="onDesde()" placeholder="hh:mm"></div>
+        <div><label id="lHasta" for="fHasta">Hora hasta</label><input type="time" id="fHasta" placeholder="hh:mm"></div>
+      </div>
+
+      <div id="bHoras">
+        <label for="fHoras">Horas (número)</label>
+        <input type="text" id="fHoras" inputmode="decimal" placeholder="Ej: 0.75" oninput="horasHM()">
+        <div id="fHorasHM" class="hint"></div>
+        <div id="horasHint" class="hint"></div>
+      </div>
+
+      <label for="fEfecto">Efecto en el pago</label>
+      <select id="fEfecto" onchange="onEfecto()"></select>
+      <div id="efHint" class="hint"></div>
+
+      <label for="fMotivo">Motivo — qué pasó y por qué</label>
+      <textarea id="fMotivo" placeholder="Ej: Se quedó a terminar la recepción de pacas, pedido de Andrés"></textarea>
+
+      <label>Autorizado por</label>
+      <div class="seg" id="segAut"></div>
+      <div class="hint">Nunca lo suponga. Si no sabe quién autorizó, pregunte antes de guardar.</div>
+
+      <label>Autorización</label>
+      <div class="seg" id="segAutz">
+        <button type="button" data-v="PREVIA">PREVIA</button>
+        <button type="button" data-v="POSTERIOR">POSTERIOR</button>
+      </div>
+
+      <div id="errBox"></div>
+      <button class="btn pri full" style="margin-top:16px" onclick="revisar()">Revisar y guardar</button>
+      <button class="btn full" style="margin-top:8px" onclick="limpiar();olvidarBorrador()">Limpiar</button>
+    </div>
+  </section>
+  <div class="pie" id="pie">PRUEBA de la versión 3.2</div>
+</main>
+</div>
+
+<!-- Confirmación -->
+<div id="modal" role="dialog" aria-modal="true" class="modal hide" onclick="if(event.target===this)volver()">
+  <div class="sheet">
+    <h3 id="modTit" style="margin:0 0 8px">Confirmar fila en Novedades</h3>
+    <table class="prev" id="prevTbl"></table>
+    <div id="resBox"></div>
+    <div class="row" style="margin-top:12px">
+      <button class="btn" style="flex:1;-webkit-box-flex:1" id="btnVolver" onclick="volver()">Volver</button>
+      <button class="btn pri" style="flex:1;-webkit-box-flex:1" id="btnOk">Guardar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ===================== CONEXIÓN CON EL APPS SCRIPT =====================
+// Único dato que hay que cambiar si se crea una implementación NUEVA.
+var API = 'https://script.google.com/macros/s/AKfycbzoCKXs8dbEpiMS8-Fw29FKnldQrbpTR9VovhV_Pt09pX80ja0tFqLp6Rba8gVDynDEVA/exec';
+var ESPERA_MS = 45000;   // el Apps Script puede tardar varios segundos
+var CLAVE = (window.location.hash.match(/k=([a-z0-9]+)/) || [])[1] || '';   // viene en el enlace
+var REG = '';   // quién registra (se recuerda en este celular)
+
+// Guardado local (puede fallar en modo privado de Safari: se ignora)
+function leerLocal(k){ k = 'prueba_' + k; try { return window.localStorage.getItem(k) || ''; } catch(e){ return ''; } }
+function guardarLocal(k, v){ k = 'prueba_' + k; try { if (v) window.localStorage.setItem(k, v); else window.localStorage.removeItem(k); } catch(e){} }
+
+// Lecturas por GET; escrituras por POST con texto plano (evita el "preflight"
+// que Apps Script no sabe responder). Nunca se envían cookies de Google.
+function apiGet(accion, params){
+  var q = 'k=' + CLAVE + '&api=' + encodeURIComponent(accion) + '&t=' + Date.now();
+  for (var k in (params || {})) if (Object.prototype.hasOwnProperty.call(params, k)) {
+    q += '&' + encodeURIComponent(k) + '=' + encodeURIComponent(params[k]);
+  }
+  return pedir(API + '?' + q, { method: 'GET' });
+}
+function apiPost(accion, cuerpo){
+  var b = { api: accion, k: CLAVE };
+  for (var k in (cuerpo || {})) if (Object.prototype.hasOwnProperty.call(cuerpo, k)) b[k] = cuerpo[k];
+  return pedir(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(b) });
+}
+
+function pedir(url, o){
+  if (typeof fetch !== 'function') return pedirXHR(url, o);
+  var ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+  var t = ctrl ? setTimeout(function(){ ctrl.abort(); }, ESPERA_MS) : null;
+  if (ctrl) o.signal = ctrl.signal;
+  o.redirect = 'follow';
+  o.credentials = 'omit';
+  return fetch(url, o).then(function(r){
+    return r.text().then(function(x){ if (t) clearTimeout(t); return x; });
+  }).then(null, function(e){
+    if (t) clearTimeout(t);
+    if (e && e.name === 'AbortError') throw sinRespuesta('El servidor tardó demasiado en responder. Intente de nuevo.');
+    throw sinRespuesta('No se pudo conectar con el servidor. Revise su conexión e intente de nuevo.');
+  }).then(interpretar);
+}
+// Error en el que NO se sabe qué pasó en el servidor (no llegó una respuesta clara)
+function sinRespuesta(m){ var e = new Error(m); e.sinRespuesta = true; return e; }
+// Respaldo para navegadores sin fetch (muy viejos)
+function pedirXHR(url, o){
+  return new Promise(function(ok, ko){
+    var x = new XMLHttpRequest();
+    x.open(o.method || 'GET', url, true);
+    x.timeout = ESPERA_MS;
+    if (o.headers) for (var h in o.headers) x.setRequestHeader(h, o.headers[h]);
+    x.onload = function(){ try { ok(interpretar(x.responseText)); } catch(e){ ko(e); } };
+    x.onerror = function(){ ko(sinRespuesta('No se pudo conectar con el servidor.')); };
+    x.ontimeout = function(){ ko(sinRespuesta('El servidor tardó demasiado en responder.')); };
+    x.send(o.body || null);
+  });
+}
+function interpretar(txt){
+  var j;
+  try { j = JSON.parse(txt); }
+  catch (e) { throw sinRespuesta('El servidor respondió algo inesperado. Revise que el Apps Script esté implementado con acceso "Cualquier persona".'); }
+  if (!j.ok) throw new Error(j.error || 'Error en el servidor.');
+  return j.datos;
+}
+
+// ===================== ARRANQUE =====================
+var CFG = null, PEND = [], turno = '', aut = '', autz = '', ctxPend = '';
+
+function $(id){ return document.getElementById(id); }
+
+var REINTENTO = null;
+// El filtro se conserva si la página se recarga sola, no de un día para otro
+function filtroSesion(v){
+  try { if (v !== undefined) window.sessionStorage.setItem('prueba_nov_filtro', v); return window.sessionStorage.getItem('prueba_nov_filtro') || ''; } catch(e){ return ''; }
+}
+function iniciar(){
+  $('listaP').innerHTML = '<div class="loader">Cargando…</div>';
+  cargarPendientes();   // a la vez que la configuración: abre antes
+  apiGet('getConfig').then(function(c){
+    CFG = c;
+    llenarSelect('fEmpleado', mapNombre(c.empleados), '— elegir —');
+    llenarSelect('fTipo', c.tipos, '— elegir —');
+    llenarSelect('fEmp', mapNombre(c.empleados), 'Todos');
+    $('segAut').innerHTML = botones(c.autorizan);
+    $('segReg').innerHTML = botones(c.registran);
+    seg('segAut', function(v){ aut = v; });
+    seg('segAutz', function(v){ autz = v; });
+    seg('segTurno', function(v){ turno = v; onTurno(); });
+    seg('segReg', function(v){ fijarReg(v); });
+    var guardado = leerLocal('nov_reg');
+    fijarReg(contiene(c.registran, guardado) ? guardado : c.registran[0]);
+    setFecha(c.hoy);
+    onTipo();
+    $('fEmp').value = filtroSesion();
+    recuperarBorrador();
+    LISTA_OK = true;
+    if (MES) pintarPendientes(); else if (!CARGANDO) cargarPendientes();
+    revisarEnvioPendiente();
+  }, function(e){
+    LISTA_OK = false;
+    $('listaP').innerHTML = '<div class="card"><div class="msg err">No se pudo cargar la aplicación.<br>' + esc(e && e.message ? e.message : e) +
+      '</div><button class="btn full" onclick="iniciar()">Reintentar</button></div>';
+    clearTimeout(REINTENTO); REINTENTO = setTimeout(function(){ if (!CFG) iniciar(); }, 60000);   // vuelve a probar sola
+  });
+}
+function botones(arr){
+  var h = '';
+  for (var i = 0; i < arr.length; i++) h += '<button type="button" data-v="' + esc(arr[i]) + '">' + esc(arr[i]) + '</button>';
+  return h;
+}
+function fijarReg(v){
+  REG = v || ''; setSeg('segReg', REG); guardarLocal('nov_reg', REG);
+  $('hdrSub').innerHTML = REG ? 'Registra: ' + esc(REG) : 'Mister Pacas';
+}
+
+function mapNombre(arr){ var o = []; for (var i = 0; i < arr.length; i++) o.push(arr[i].nombre); return o; }
+function err(e){ alert('Error: ' + (e && e.message ? e.message : e)); }
+function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+function llenarSelect(id, arr, ph){
+  var h = ph ? '<option value="">' + esc(ph) + '</option>' : '';
+  for (var i = 0; i < arr.length; i++) h += '<option>' + esc(arr[i]) + '</option>';
+  $(id).innerHTML = h;
+}
+function eachBtn(id, fn){ var bs = $(id).getElementsByTagName('button'); for (var i = 0; i < bs.length; i++) fn(bs[i]); }
+function seg(id, cb){
+  eachBtn(id, function(b){
+    b.onclick = function(){ eachBtn(id, function(x){ x.className = ''; }); b.className = 'on'; cb(b.getAttribute('data-v')); };
+  });
+}
+function setSeg(id, v){ eachBtn(id, function(x){ x.className = (x.getAttribute('data-v') === v) ? 'on' : ''; }); }
+function arriba(){ try { window.scrollTo(0, 0); } catch(e){} }
+function tab(t){
+  $('tabP').className = t === 'P' ? 'on' : ''; $('tabN').className = t === 'N' ? 'on' : '';
+  $('secP').className = t === 'P' ? '' : 'hide'; $('secN').className = t === 'N' ? '' : 'hide';
+  TAB = t; arriba();
+}
+function emp(){ var v = $('fEmpleado').value; for (var i = 0; i < CFG.empleados.length; i++) if (CFG.empleados[i].nombre === v) return CFG.empleados[i]; return null; }
+function dow(iso){ var p = iso.split('-'); return new Date(+p[0], +p[1]-1, +p[2]).getDay(); }
+function num(s){ return parseFloat(String(s).replace(',', '.')); }
+// Horas decimales -> "28 min" / "1 h 05 min" (solo para mostrar; los cálculos no cambian)
+function hm(h){
+  var x = num(h); if (isNaN(x)) return String(h == null ? '' : h);
+  var t = Math.round(Math.abs(x) * 60), s = x < 0 ? '−' : '';
+  if (t < 60) return s + t + ' min';
+  var m = t % 60;
+  return s + Math.floor(t / 60) + ' h' + (m ? ' ' + pad2(m) + ' min' : '');
+}
+function minHM(m){ m = +m; return m >= 60 ? hm(m / 60) : m + ' min'; }
+// Reescribe las cantidades del ESTADO del Registro en horas y minutos
+function estadoHM(e){
+  return String(e || '')
+    .replace(/(\d+(?:[.,]\d+)?) h\b/g, function(_, n){ return hm(n); })
+    .replace(/(ATRASO|SALIÓ) (\d+) min/g, function(_, w, n){ return w + ' ' + minHM(n); });
+}
+function horasHM(){
+  var v = $('fHoras').value, x = num(v);
+  $('fHorasHM').innerHTML = (v !== '' && !isNaN(x) && x !== 0) ? esc('= ' + hm(x)) : '';
+}
+function pad2(n){ n = String(n); return n.length < 2 ? '0' + n : n; }
+function contiene(arr, v){ return arr.indexOf(v) >= 0; }
+
+// ---------- Fechas y horas (sirve aunque el navegador no tenga calendario/reloj) ----------
+function soportaTipo(t){ var i = document.createElement('input'); i.setAttribute('type', t); return i.type === t; }
+var TIENE_FECHA = soportaTipo('date'), TIENE_HORA = soportaTipo('time');
+if (!TIENE_FECHA) $('fFecha').setAttribute('placeholder', 'dd/mm/aaaa');
+function setFecha(iso){ var p = iso.split('-'); $('fFecha').value = TIENE_FECHA ? iso : (p[2] + '/' + p[1] + '/' + p[0]); }
+function getFecha(){
+  var v = $('fFecha').value.replace(/\s/g, '');
+  var m = v.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+  if (m) return m[1] + '-' + pad2(m[2]) + '-' + pad2(m[3]);
+  m = v.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+  if (m) return m[3] + '-' + pad2(m[2]) + '-' + pad2(m[1]);
+  return '';
+}
+function normHora(v){
+  v = String(v || '').replace(/\s/g, '').replace('.', ':');
+  var m = v.match(/^(\d{1,2}):(\d{2})/);
+  if (!m) return v ? 'X' : '';
+  if (+m[1] > 23 || +m[2] > 59) return 'X';
+  return pad2(m[1]) + ':' + m[2];
+}
+
+// ---------- Pendientes ----------
+var MESES = ['','Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+var MES = null, TAB = 'P', LISTA_OK = false;   // MES: datos del mes ya recibidos
+var CARGANDO = null, PEDIDO = 0, ULT_OK = 0, FALLOS = 0, VER_YA = false, HUELLA = '';
+
+function clave(p){ return p.fecha + '|' + p.empleado; }
+function buscarPend(k){ for (var i = 0; i < PEND.length; i++) if (clave(PEND[i]) === k) return PEND[i]; return null; }
+function abiertos(){ var o = []; for (var i = 0; i < PEND.length; i++) if (PEND[i].abierto !== false) o.push(PEND[i]); return o; }
+
+// silencioso = la pide el refresco automático: la lista que se ve no se borra.
+function cargarPendientes(silencioso){
+  var mio = ++PEDIDO;   // solo vale la respuesta del último pedido
+  CARGANDO = mio;
+  if (silencioso !== true || !MES){ $('listaP').innerHTML = '<div class="loader">Cargando…</div>'; HUELLA = ''; }
+  pintarAct();
+  return apiGet('getPendientes', { incluirHoy: $('fHoy').checked ? 'true' : 'false' }).then(function(r){
+    if (mio !== PEDIDO) return;
+    CARGANDO = null; ULT_OK = Date.now(); FALLOS = 0; MES = r; PEND = r.items;
+    $('mesTxt').innerHTML = esc(MESES[r.mes] + ' ' + r.anio);
+    if (LISTA_OK) pintarPendientes();
+    pintarAct();
+  }, function(e){
+    if (mio !== PEDIDO) return;
+    CARGANDO = null; FALLOS++;
+    if (silencioso === true && MES){ pintarAct(); return; }
+    if (LISTA_OK || CFG) $('listaP').innerHTML = '<div class="card"><div class="msg err">' + esc(e.message) + '</div><button class="btn full" onclick="cargarPendientes()">Reintentar</button></div>';
+    pintarAct();
+  });
+}
+function hhmm(t){ var d = new Date(t); return pad2(d.getHours()) + ':' + pad2(d.getMinutes()); }
+function pintarAct(){
+  var t = CARGANDO ? (ULT_OK ? 'Actualizando…' : '') : ULT_OK ? 'Lista de las ' + hhmm(ULT_OK) + '. Se actualiza sola.' : '';
+  if (!CARGANDO && FALLOS && ULT_OK) t = 'Sin conexión. Se ve la lista de las ' + hhmm(ULT_OK) + '.';
+  $('actTxt').innerHTML = esc(t);
+}
+
+function textoNov(v){
+  var h = v.desde || v.hasta ? ' ' + (v.desde || '—') + '–' + (v.hasta || '—') : (v.horas !== '' && v.horas != null ? ' de ' + hm(v.horas) : '');
+  return v.tipo + h + (v.efecto && v.efecto !== 'SIN EFECTO' ? ', ' + v.efecto : '') + ' (fila ' + v.fila + (v.quien ? ', ' + v.quien + ' ' + v.cuando : '') + ')';
+}
+function bloqueYa(p){
+  if (!p.novedades || !p.novedades.length) return '';
+  var h = '';
+  for (var i = 0; i < p.novedades.length; i++) h += '<div>✔ ' + esc(textoNov(p.novedades[i])) + '</div>';
+  return '<div class="ya"><b>Ya cargado ese día</b>' + h + '</div>' + (p.falta ? '<div class="' + (p.abierto === false ? 'mut" style="margin-top:6px' : 'falta') + '">' + esc(estadoHM(p.falta)) + '</div>' : '');
+}
+function tarjeta(p){
+  var cls = p.estado.indexOf('⛔') === 0 ? 'e-err' : 'e-warn';
+  var motivo = [p.motEnt, p.motSal].filter(Boolean).join(' · ');
+  return '<div class="card">' +
+    '<div class="row between"><span class="emp">' + esc(p.empleado) + '</span><span class="chip">' + esc(p.tipoDia) + '</span></div>' +
+    '<div class="estado ' + (p.abierto === false ? 'e-ok' : cls) + '">' + esc(estadoHM(p.estado)) + '</div>' +
+    '<div class="mut">Programado: ' + esc(p.entProg || '—') + '–' + esc(p.salProg || '—') +
+      ' · Marcó: ' + esc(p.entrada || '—') + '–' + esc(p.salida || '—') + ' · Trabajó: ' + esc(hm(p.horas)) + '</div>' +
+    (motivo ? '<div class="mut" style="margin-top:4px">💬 Empleado: "' + esc(motivo) + '"<br><i>Contexto, no reemplaza la autorización.</i></div>' : '') +
+    bloqueYa(p) +
+    '<div class="acc">' + acciones(p) + '</div></div>';
+}
+function lista(items){
+  var html = '', fAnt = '';
+  for (var i = 0; i < items.length; i++){
+    var p = items[i];
+    if (p.fecha !== fAnt){ html += '<div class="fecha-h">' + esc(p.dia + ' ' + p.fechaTxt) + '</div>'; fAnt = p.fecha; }
+    html += tarjeta(p);
+  }
+  return html;
+}
+function pintarPendientes(){
+  if (!MES || !LISTA_OK) return;
+  var f = $('fEmp').value, ab = [], ya = [], n = abiertos().length;
+  for (var i = 0; i < PEND.length; i++) if (!f || PEND[i].empleado === f) (PEND[i].abierto === false ? ya : ab).push(PEND[i]);
+  $('badge').innerHTML = n; $('badge').className = n ? 'badge' : 'badge hide';
+  var html = ab.length ? lista(ab) : '<div class="card e-ok" style="text-align:center">✔ Sin pendientes</div>';
+  if (ya.length){
+    html += '<button type="button" class="plegar" onclick="VER_YA=!VER_YA;pintarPendientes()">' + (VER_YA ? '▾ ' : '▸ ') +
+      '<b>Ya registradas: ' + ya.length + '</b><br>No hay que cargar nada más en ' + (ya.length === 1 ? 'este día' : 'estos días') + '.</button>';
+    if (VER_YA) html += lista(ya);
+  }
+  if (html === HUELLA) return;   // sin cambios: no se mueve la pantalla
+  HUELLA = html; $('listaP').innerHTML = html;
+}
+// Respuesta del servidor sobre UN día: cambia solo esa tarjeta.
+function aplicarDia(d){
+  if (!d) return;
+  PEDIDO++; CARGANDO = null;   // una lista pedida antes de guardar ya no sirve
+  var q = [], k = clave(d), estaba = false;
+  for (var i = 0; i < PEND.length; i++) if (clave(PEND[i]) === k){ estaba = true; if (d.accion) q.push(d); } else q.push(PEND[i]);
+  if (estaba) PEND = q;
+  pintarPendientes(); pintarAct();
+}
+
+// Sugerencias según el ESTADO del Registro (manual, sección 5)
+function acciones(p){
+  var e = p.estado, b = [];
+  function add(txt, k){ b.push('<button class="btn" data-k="' + esc(clave(p)) + '" onclick="resolver(this.getAttribute(\'data-k\'),\'' + k + '\')">' + txt + '</button>'); }
+  if (/NO MARCÓ/.test(e)){ add('Faltó', 'falto'); add('Vino y no marcó', 'nomarco'); }
+  if (/SIN ENTRADA/.test(e)) add('Corregir entrada', 'corrEnt');
+  if (/SIN SALIDA/.test(e)) add('Corregir salida', 'corrSal');
+  if (/TIEMPO ADICIONAL [\d.,]+ h SIN AUTORIZAR/.test(e)){ add('Extra autorizada', 'extraSi'); add('No autorizada', 'extraNo'); add('Olvidó marcar salida', 'corrSal'); }
+  if (/FALTAN [\d.,]+ h/.test(e)) add('Justificar faltante', 'faltan');
+  if (/SALIÓ \d+ min ANTES/.test(e)){ add('Ausencia parcial', 'salioAntes'); add('Cambio de horario', 'cambio'); }
+  if (/(SÁBADO|DOMINGO|FERIADO) SIN AUTORIZAR/.test(e)) add('Trabajo día no laborable', 'nolab');
+  if (/ATRASO/.test(e) && !b.length) add('Atraso autorizado', 'cambio');
+  if (/DÍA NO ESPERADO/.test(e)) b.push('<span class="mut">Consultar con Juan.</span>');
+  add('Otra…', 'otra');
+  return b.join('');
+}
+
+function resolver(kp, k){
+  var p = buscarPend(kp); if (!p){ pintarPendientes(); return; }
+  limpiar(true); ctxPend = kp;
+  setFecha(p.fecha); $('fEmpleado').value = p.empleado;
+  function m(re){ var r = p.estado.match(re); return r ? num(r[1]) : ''; }
+  var tipo = '', ef = '', d = '', h = '', f = '', mot = '';
+  switch (k){
+    case 'falto':   tipo = 'AUSENCIA DIA COMPLETO'; f = 8; break;
+    case 'nomarco': case 'corrEnt': case 'corrSal': tipo = 'CORRECCION DE MARCAJE'; ef = 'SIN EFECTO'; break;
+    case 'extraSi': tipo = 'TIEMPO ADICIONAL'; ef = 'EXTRA'; f = m(/TIEMPO ADICIONAL ([\d.,]+) h/); break;
+    case 'extraNo': tipo = 'TIEMPO ADICIONAL'; ef = 'SIN EFECTO'; f = 0; mot = 'Tiempo adicional no autorizado — no se paga'; break;
+    case 'faltan':  tipo = 'AUSENCIA PARCIAL'; f = m(/FALTAN ([\d.,]+) h/); break;
+    case 'salioAntes': tipo = 'AUSENCIA PARCIAL'; f = Math.round(m(/SALIÓ (\d+) min/) / 60 * 100) / 100; break;
+    case 'cambio':  tipo = 'CAMBIO DE HORARIO'; ef = 'SIN EFECTO'; d = p.entrada; break;
+    case 'nolab':   tipo = 'TRABAJO DIA NO LABORABLE'; ef = 'EXTRA'; d = p.entrada; h = p.salida; break;
+  }
+  if (tipo) $('fTipo').value = tipo;
+  onTipo();
+  if (ef){ $('fEfecto').value = ef; onEfecto(); }
+  if (d) $('fDesde').value = normHora(d);
+  if (h) $('fHasta').value = normHora(h);
+  if (f !== '' && !isNaN(f)) $('fHoras').value = f;
+  if (mot) $('fMotivo').value = mot;
+  horasHM();
+  if (tipo === 'CAMBIO DE HORARIO') onDesde();
+  var motE = [p.motEnt, p.motSal].filter(Boolean).join(' · ');
+  $('ctxBox').innerHTML = '<b>' + esc(p.empleado) + '</b> · ' + esc(p.dia + ' ' + p.fechaTxt) +
+    '<div class="estado e-warn">' + esc(estadoHM(p.estado)) + '</div>' +
+    '<div class="mut">Programado ' + esc(p.entProg || '—') + '–' + esc(p.salProg || '—') + ' · Marcó ' + esc(p.entrada || '—') + '–' + esc(p.salida || '—') + '</div>' +
+    (motE ? '<div class="mut">💬 "' + esc(motE) + '"</div>' : '') +
+    bloqueYa(p) +
+    (k === 'salioAntes' && !p.faltanHoras ? '<div class="msg warn">Ese día trabajó ' + esc(hm(p.horas)) + ' y no hay horas por justificar. Con SIN SUELDO o A REPONER se le contarían horas que sí trabajó.</div>' : '') +
+    ((k === 'nomarco' || k === 'corrEnt' || k === 'corrSal') ? '<div class="msg warn">Ponga la hora REAL verificada (cámara, aviso). No use la hora programada si no la comprobó.</div>' : '');
+  $('ctxBox').className = 'card'; CTX_HTML = $('ctxBox').innerHTML;
+  onCambio(); olvidarBorrador();
+  tab('N');
+}
+
+// ---------- Formulario dinámico ----------
+var AYUDA = {
+  'CAMBIO DE HORARIO':'Nueva ventana del día. La salida se calcula sola (entrada + jornada + almuerzo). Si trabajó menos, cargue además una AUSENCIA PARCIAL.',
+  'TIEMPO ADICIONAL':'Se quedó o entró antes. Autorizado → EXTRA. Para devolver horas → REPOSICION. No autorizado → Horas 0 y SIN EFECTO.',
+  'AUSENCIA PARCIAL':'Se fue antes, llegó tarde con permiso o faltó un rato. Corte de luz / toque de queda → SIN SUELDO.',
+  'AUSENCIA DIA COMPLETO':'Faltó todo el día. Horas = 8 siempre. Salud sin certificado → SIN SUELDO (si luego trae certificado, se cambia a CON SUELDO).',
+  'CORRECCION DE MARCAJE':'Olvido o error de marcaje. Solo con verificación. Desde = entrada real, Hasta = salida real.',
+  'TRABAJO DIA NO LABORABLE':'Sábado, domingo o feriado. Sin esta novedad no se paga.',
+  'AJUSTE DE SALDO':'Solo con indicación de Juan. Horas negativas para restar.',
+  'DESCUENTO DE SALDO':'Solo con indicación de Juan. Cierra una deuda de horas descontándola del sueldo.',
+  'SIN ALMUERZO':'Ese día no se le descuenta el almuerzo (ej: Manuel no almorzó y no respondió en el Form).'
+};
+function show(id, v){ var el = $(id); el.className = el.className.replace(/\s*\bhide\b/g, '') + (v ? '' : ' hide'); }
+function oculto(id){ return /\bhide\b/.test($(id).className); }
+
+function onTipo(){
+  var t = $('fTipo').value;
+  var efs = (t && CFG.efectosPorTipo[t]) ? CFG.efectosPorTipo[t] : CFG.efectos;
+  llenarSelect('fEfecto', efs, efs.length > 1 ? '— elegir —' : '');
+  $('tipoHint').innerHTML = esc(AYUDA[t] || '');
+  var usaDE = contiene(['CAMBIO DE HORARIO','AUSENCIA PARCIAL','CORRECCION DE MARCAJE','TRABAJO DIA NO LABORABLE'], t);
+  var usaF  = contiene(['TIEMPO ADICIONAL','AUSENCIA PARCIAL','AUSENCIA DIA COMPLETO','AJUSTE DE SALDO','DESCUENTO DE SALDO'], t);
+  show('bHoras2', usaDE); show('bHoras', usaF);
+  show('bVerif', t === 'CORRECCION DE MARCAJE');
+  var fe = getFecha();
+  show('bTurno', t === 'TRABAJO DIA NO LABORABLE' && fe && dow(fe) === 6);
+  $('lDesde').innerHTML = t === 'CORRECCION DE MARCAJE' ? 'Entrada real' : t === 'CAMBIO DE HORARIO' ? 'Nueva entrada' : 'Hora desde';
+  $('lHasta').innerHTML = t === 'CORRECCION DE MARCAJE' ? 'Salida real' : t === 'CAMBIO DE HORARIO' ? 'Nueva salida (automática)' : 'Hora hasta';
+  $('fHasta').readOnly = (t === 'CAMBIO DE HORARIO');
+  $('fHoras').readOnly = (t === 'AUSENCIA DIA COMPLETO');
+  if (t === 'AUSENCIA DIA COMPLETO') $('fHoras').value = 8;
+  horasHM();
+  $('horasHint').innerHTML = t === 'AUSENCIA DIA COMPLETO' ? 'Siempre 8, incluso SIN SUELDO.' :
+                             t === 'AUSENCIA PARCIAL' ? 'Llene las horas o la hora desde/hasta.' : '';
+  turno = ''; setSeg('segTurno', '');
+  onEfecto();
+}
+
+function onEfecto(){
+  var t = $('fTipo').value, ef = $('fEfecto').value, h = '';
+  if (t === 'TIEMPO ADICIONAL' && ef === 'SIN EFECTO'){ $('fHoras').value = 0; $('fHoras').readOnly = true; horasHM(); h = 'No autorizado: Horas = 0, cierra la alerta sin pagar.'; }
+  else if (t === 'TIEMPO ADICIONAL'){ $('fHoras').readOnly = false; }
+  if (ef === 'REPOSICION') h = 'Paga a valor normal y descuenta del saldo. No se puede en sábado/domingo.';
+  if (ef === 'A REPONER') h = 'No se paga y suma al saldo a reponer.';
+  if (t === 'TIEMPO ADICIONAL' && ef === 'EXTRA') h = 'Ojo: si ese día no completó su jornada, la extra no se paga (candado del sistema).';
+  $('efHint').innerHTML = esc(h);
+}
+
+function onTurno(){
+  show('bHoras2', !turno);
+  if (turno){ $('fDesde').value = ''; $('fHasta').value = ''; }
+}
+
+function onDesde(){
+  if ($('fTipo').value !== 'CAMBIO DE HORARIO') return;
+  var e = emp(), d = normHora($('fDesde').value);
+  if (!e || !d || d === 'X') return;
+  var mins = Math.round((e.jornada + e.almuerzo) * 60);
+  var p = d.split(':');
+  var tot = (+p[0] * 60 + +p[1] + mins) % 1440;
+  $('fHasta').value = pad2(Math.floor(tot / 60)) + ':' + pad2(tot % 60);
+}
+
+function onCambio(soloTextos){
+  var e = emp(), f = getFecha();
+  $('horHint').innerHTML = e ? esc('Horario: ' + e.entrada + '–' + e.salida + ' · jornada ' + e.jornada + ' h · almuerzo ' + e.almuerzo + ' h') : '';
+  if (f){
+    var dn = ['domingo','lunes','martes','miércoles','jueves','viernes','sábado'][dow(f)];
+    $('fechaHint').innerHTML = dn + (contiene(CFG.feriados, f) ? ' · FERIADO' : '');
+  } else $('fechaHint').innerHTML = '';
+  if (soloTextos === true) return;
+  if ($('fTipo').value === 'TRABAJO DIA NO LABORABLE') onTipo();
+  onDesde();
+}
+function onCambioTextos(){ onCambio(true); }
+
+function leer(){
+  var motivo = $('fMotivo').value.replace(/^\s+|\s+$/g, '');
+  var t = $('fTipo').value;
+  if (t === 'CORRECCION DE MARCAJE' && $('fVerif').value && !/verificado/i.test(motivo)) motivo = $('fVerif').value + '. ' + motivo;
+  var usaDE = !oculto('bHoras2'), usaF = !oculto('bHoras');
+  return {
+    fecha: getFecha(), empleado: $('fEmpleado').value, tipo: t,
+    desde: usaDE ? normHora($('fDesde').value) : '', hasta: usaDE ? normHora($('fHasta').value) : '',
+    horas: (usaF && $('fHoras').value !== '') ? num($('fHoras').value) : '',
+    efecto: $('fEfecto').value, turno: turno, motivo: motivo,
+    autorizado: aut, autorizacion: autz
+  };
+}
+
+function revisar(){
+  var n = leer(); $('errBox').innerHTML = '';
+  var e = [];
+  if (!REG) e.push('Elija quién está registrando.');
+  if (!n.fecha) e.push('Fecha inválida (use dd/mm/aaaa).');
+  if (n.desde === 'X' || n.hasta === 'X') e.push('Hora inválida (use hh:mm, por ejemplo 08:30).');
+  if (n.horas !== '' && isNaN(n.horas)) e.push('Horas debe ser un número (ej: 0.75).');
+  if (n.tipo === 'CORRECCION DE MARCAJE' && !$('fVerif').value && !/verificado/i.test(n.motivo)) e.push('Indique cómo se verificó la hora real.');
+  if (e.length){ $('errBox').innerHTML = '<div class="msg err">' + e.join('<br>') + '</div>'; return; }
+  var filas = [['Fecha (A)', n.fecha.split('-').reverse().join('/')], ['Empleado (B)', n.empleado], ['Tipo (C)', n.tipo],
+    ['Desde (D)', n.desde || '—'], ['Hasta (E)', n.hasta || '—'], ['Horas (F)', n.horas === '' ? '—' : n.horas],
+    ['Efecto (H)', n.efecto], ['Turno sáb. (I)', n.turno || '—'], ['Motivo (J)', n.motivo],
+    ['Autorizó (K)', n.autorizado || '—'], ['Autorización (L)', n.autorizacion || '—'], ['Registra (nota)', REG]];
+  var h = '';
+  for (var i = 0; i < filas.length; i++) h += '<tr><td>' + filas[i][0] + '</td><td>' + esc(filas[i][1]) + '</td></tr>';
+  $('prevTbl').innerHTML = h;
+  $('resBox').innerHTML = '';
+  $('modTit').innerHTML = 'Confirmar fila en Novedades';
+  botonesModal('Guardar', function(){ guardar(); }, 'Volver');
+  $('modal').className = 'modal';
+}
+
+// ---------- Guardar ----------
+// ENVIO se queda en el celular hasta saber qué pasó. Su ref viaja con la novedad:
+// si el mismo envío llega dos veces, el servidor guarda una sola.
+var ENVIANDO = false, REF = '', REF_DE = '';
+function refPara(n){
+  var j = JSON.stringify([n, REG]);
+  if (j !== REF_DE){ REF_DE = j; REF = Date.now().toString(36) + (Math.random().toString(36) + '00000000').slice(2, 10); }
+  return REF;
+}
+function botonesModal(ok, fn, volverTxt){
+  $('btnOk').innerHTML = ok || ''; show('btnOk', !!ok); $('btnOk').disabled = false; $('btnOk').onclick = fn || null;
+  $('btnVolver').innerHTML = volverTxt || ''; show('btnVolver', !!volverTxt); $('btnVolver').disabled = false;
+}
+function ocupado(txt){
+  $('btnOk').disabled = true; $('btnVolver').disabled = true;
+  $('resBox').innerHTML = '<div class="msg warn">' + esc(txt) + '</div>';   // quita también los botones de antes
+}
+function volver(){ if (!ENVIANDO) cerrar(); }
+
+function guardar(op){
+  if (ENVIANDO) return;
+  var n = leer(); n.ref = refPara(leer());
+  if (op && op.forzar) n.forzar = true;
+  if (op && op.reemplazar) n.reemplazar = op.reemplazar;
+  var env = { novedad: n, reg: REG, t: Date.now() };
+  guardarLocal('nov_envio', JSON.stringify(env));
+  $('btnOk').innerHTML = 'Guardando…';
+  enviar(env);
+}
+function enviar(env){
+  if (ENVIANDO) return;
+  ENVIANDO = true; ocupado('Guardando… No cierre la página.');
+  intentar(env, 1);
+}
+function terminar(){ ENVIANDO = false; guardarLocal('nov_envio', ''); }
+function intentar(env, vez){
+  apiPost('guardarNovedad', { novedad: env.novedad, registradoPor: env.reg }).then(function(r){
+    if (r.ocupado && vez < 4){ ocupado('Otra persona está guardando. Espero mi turno…'); setTimeout(function(){ intentar(env, vez + 1); }, 2500); return; }
+    terminar();
+    if (r.ok) guardada(r, env); else rechazada(r, env);
+  }, function(e){
+    if (!e.sinRespuesta){   // el servidor contestó con un error: se comprueba antes de decir que no se guardó
+      apiGet('estadoEnvio', { ref: env.novedad.ref }).then(function(r){
+        terminar(); if (r.guardada) guardada(r, env); else fallo(e.message + ' No se guardó.');
+      }, function(){ terminar(); fallo(e.message + ' Mire la hoja Novedades antes de repetir.'); });
+      return;
+    }
+    comprobar(env, vez);
+  });
+}
+// No llegó respuesta: primero se pregunta si quedó guardada; si no, se reenvía con la misma ref.
+function comprobar(env, vez){
+  ocupado('No llegó la respuesta. Compruebo si quedó guardada…');
+  setTimeout(function(){
+    apiGet('estadoEnvio', { ref: env.novedad.ref }).then(function(r){
+      if (r.guardada){ terminar(); guardada(r, env); return; }
+      if (vez < 3 && !r.ocupado){ ocupado('No había quedado guardada. La envío de nuevo…'); intentar(env, vez + 1); return; }
+      sinSaber(env);
+    }, function(e){
+      if (vez < 3 && e.sinRespuesta){ comprobar(env, vez + 1); return; }
+      sinSaber(env);
+    });
+  }, vez * 1500);
+}
+function sinSaber(env){
+  ENVIANDO = false;   // el envío sigue anotado en este celular
+  $('resBox').innerHTML = '<div class="msg err">Sin conexión con la hoja. No sé todavía si quedó guardada.<br>Nada se perdió: el envío está en este celular y, si ya entró, no se repite.</div>';
+  botonesModal('Comprobar de nuevo', function(){ if (ENVIANDO) return; ENVIANDO = true; comprobar(env, 1); }, 'Más tarde');
+  $('btnVolver').onclick = function(){ $('btnVolver').onclick = volver; cerrar(); revisarEnvioPendiente(true); };
+}
+function fallo(m){
+  $('resBox').innerHTML = '<div class="msg err">' + esc(m) + '</div>';
+  botonesModal('Intentar de nuevo', function(){ guardar(); }, 'Volver');
+}
+function comoQuedo(d, noGuardo){
+  if (!d) return '';
+  if (noGuardo && !d.accion) return '<div class="msg ok">Ese día ya está resuelto con lo que tiene cargado.</div>';
+  if (!d.accion) return '<div class="msg ok">Ese día quedó resuelto y sale de la lista.</div>';
+  if (d.abierto === false) return '<div class="msg ok">' + esc(estadoHM(d.falta)) + '</div>';
+  return '<div class="msg warn"><b>Ese día sigue en la lista.</b> ' + esc(estadoHM(d.falta || d.estado)) + '</div>';
+}
+function guardada(r, env){
+  var c = r.control || '', cls = c.indexOf('⛔') === 0 ? 'err' : c.indexOf('⚠') === 0 ? 'warn' : 'ok';
+  $('modTit').innerHTML = r.actualizada ? 'Fila actualizada' : 'Novedad guardada';
+  $('resBox').innerHTML = '<div class="msg ' + (cls === 'err' ? 'err' : 'ok') + '">' + (r.actualizada ? 'Actualizada' : r.repetida || r.guardada ? 'Ya había quedado guardada' : 'Guardada') + ' en la fila ' + r.fila + '.' +
+    (c && c !== 'OK' ? '<br>Control: <b>' + esc(c) + '</b>' : '') + (r.horasEfectivas ? '<br>Horas efectivas: ' + esc(r.horasEfectivas) : '') +
+    (cls === 'err' ? '<br>La fila quedó con error: corríjala en la hoja.' : '') + '</div>' + comoQuedo(r.dia);
+  REF_DE = ''; olvidarBorrador(); limpiar(); aplicarDia(r.dia);
+  if (!r.dia) cargarPendientes(true);
+  botonesModal('Listo', function(){ cerrar(); tab('P'); }, '');
+}
+function rechazada(r, env){
+  var h = '<div class="msg err">';
+  for (var j = 0; j < r.errores.length; j++) h += (j ? '<br>' : '') + esc(r.errores[j]);
+  h += '</div>';
+  if (r.dia){ h += r.igual || !r.dia.accion || r.dia.abierto === false ? comoQuedo(r.dia, true) : ''; aplicarDia(r.dia); }
+  $('resBox').innerHTML = h;
+  if (r.igual){ REF_DE = ''; olvidarBorrador(); limpiar(); botonesModal('Entendido', function(){ cerrar(); tab('P'); }, ''); return; }
+  if (r.reemplazable){
+    var v = r.previas[0], n = env.novedad, co = n.tipo === 'CORRECCION DE MARCAJE';
+    $('resBox').innerHTML += '<table class="prev"><tr><td>Fila ' + v.fila + ' ahora</td><td>' + esc(resumenFila(v.desde, v.hasta, v.horas, v.efecto)) + '</td></tr><tr><td>Quedaría</td><td>' +
+      esc(resumenFila(n.desde || (co ? v.desde : ''), n.hasta || (co ? v.hasta : ''), n.horas, n.efecto)) + '</td></tr></table><div class="hint">Lo de antes queda escrito en la nota de la fila.</div>';
+    botonesModal('Actualizar fila ' + v.fila, function(){ guardar({ reemplazar: v.fila }); }, 'Volver'); return;
+  }
+  if (r.sumable){
+    var t = num(env.novedad.horas) || 0, sabe = env.novedad.horas !== '';
+    for (var i = 0; i < r.previas.length; i++){ if (r.previas[i].efecto === env.novedad.efecto) t += num(r.previas[i].horasEf) || 0; }
+    if (sabe) $('resBox').innerHTML += '<div class="msg warn">Ese día quedarían ' + esc(hm(t)) + ' de ' + esc(env.novedad.tipo) + ', ' + esc(env.novedad.efecto) + '.</div>';
+    botonesModal('Sumar otra', function(){ guardar({ forzar: true }); }, 'Volver'); return;
+  }
+  if (r.duplicado){ botonesModal('Guardar igual', function(){ guardar({ forzar: true }); }, 'Volver'); return; }   // servidor 3.0
+  botonesModal(r.ocupado ? 'Intentar de nuevo' : 'Guardar', function(){ guardar(); }, 'Volver');
+}
+function resumenFila(d, h, x, ef){
+  return ((d || h) ? (d || '—') + '–' + (h || '—') + ' ' : '') + (x !== '' && x != null ? hm(x) + ' ' : '') + (ef || '');
+}
+
+// Un envío que quedó sin respuesta (se cerró la página, se fue la señal)
+function leerEnvio(){ try { return JSON.parse(leerLocal('nov_envio') || 'null'); } catch(e){ return null; } }
+function revisarEnvioPendiente(soloAviso){
+  var env = leerEnvio(), box = $('avisoEnvio');
+  if (!env || !env.novedad || !env.novedad.ref || ENVIANDO){ box.innerHTML = ''; return; }
+  var n = env.novedad, q = '<b>' + esc(n.tipo) + '</b> de ' + esc(n.empleado) + ', ' + esc(n.fecha.split('-').reverse().join('/'));
+  function pintar(m, b){ box.innerHTML = '<div class="card">' + m + (b ? '<div class="acc">' + b + '</div>' : '') + '</div>'; }
+  var bot = '<button class="btn pri" onclick="reenviarPendiente()">Enviarla</button><button class="btn" onclick="descartarEnvio()">Descartarla</button>';
+  if (soloAviso){ pintar('<div class="msg warn">Falta confirmar ' + q + '.</div>', bot); return; }
+  pintar('<div class="mut">Compruebo si quedó guardada ' + q + '…</div>');
+  apiGet('estadoEnvio', { ref: n.ref }).then(function(r){
+    if (ENVIANDO) return;
+    if (r.guardada){ guardarLocal('nov_envio', ''); olvidarBorrador(); limpiar(); aplicarDia(r.dia);
+      pintar('<div class="msg ok">Sí quedó guardada ' + q + ', en la fila ' + r.fila + '.</div>', '<button class="btn" onclick="$(\'avisoEnvio\').innerHTML=\'\'">Entendido</button>'); }
+    else pintar('<div class="msg warn">No quedó guardada ' + q + '.</div>', bot);
+  }, function(){ if (!ENVIANDO) pintar('<div class="msg warn">Falta confirmar ' + q + '.</div>', bot); });
+}
+function reenviarPendiente(){
+  var env = leerEnvio(); if (!env || ENVIANDO) return;
+  $('avisoEnvio').innerHTML = ''; $('modTit').innerHTML = 'Enviar la novedad';
+  $('prevTbl').innerHTML = '<tr><td>Fecha</td><td>' + esc(env.novedad.fecha.split('-').reverse().join('/')) + '</td></tr><tr><td>Empleado</td><td>' + esc(env.novedad.empleado) + '</td></tr><tr><td>Tipo</td><td>' + esc(env.novedad.tipo) + '</td></tr><tr><td>Motivo</td><td>' + esc(env.novedad.motivo) + '</td></tr>';
+  botonesModal('Guardando…', null, 'Volver'); $('modal').className = 'modal'; enviar(env);
+}
+function descartarEnvio(){ guardarLocal('nov_envio', ''); $('avisoEnvio').innerHTML = ''; }
+
+function cerrar(){ $('modal').className = 'modal hide'; $('btnVolver').onclick = volver; }
+
+// ---------- Borrador: lo que se está escribiendo queda en el celular ----------
+var CTX_HTML = '', BORR_T = null;
+var CAMPOS = ['fFecha','fEmpleado','fTipo','fEfecto','fDesde','fHasta','fHoras','fMotivo','fVerif'];
+function hayFormulario(){ return !!(CFG && ($('fTipo').value || $('fMotivo').value || $('fEmpleado').value || $('fDesde').value || $('fHasta').value)); }
+function guardarBorrador(){
+  if (!CFG || ENVIANDO) return;
+  if (!hayFormulario()){ guardarLocal('nov_borrador', ''); return; }
+  var b = { t: Date.now(), tab: TAB, turno: turno, aut: aut, autz: autz, ctx: ctxPend, ctxHtml: ctxPend ? CTX_HTML : '', c: {} };
+  for (var i = 0; i < CAMPOS.length; i++) b.c[CAMPOS[i]] = $(CAMPOS[i]).value;
+  guardarLocal('nov_borrador', JSON.stringify(b));
+}
+function programarBorrador(){ clearTimeout(BORR_T); BORR_T = setTimeout(guardarBorrador, 400); }
+function olvidarBorrador(){ clearTimeout(BORR_T); guardarLocal('nov_borrador', ''); $('borrBox').innerHTML = ''; }
+function recuperarBorrador(){
+  var b = null; try { b = JSON.parse(leerLocal('nov_borrador') || 'null'); } catch(e){}
+  if (!b || !b.c || Date.now() - b.t > 12 * 3600000){ guardarLocal('nov_borrador', ''); return; }
+  $('fFecha').value = b.c.fFecha; $('fEmpleado').value = b.c.fEmpleado; $('fTipo').value = b.c.fTipo;
+  onTipo(); $('fEfecto').value = b.c.fEfecto; onEfecto();
+  turno = b.turno || ''; setSeg('segTurno', turno); if (turno) onTurno();
+  for (var i = 4; i < CAMPOS.length; i++) $(CAMPOS[i]).value = b.c[CAMPOS[i]];
+  aut = b.aut || ''; setSeg('segAut', aut); autz = b.autz || ''; setSeg('segAutz', autz);
+  ctxPend = b.ctx || ''; CTX_HTML = b.ctxHtml || '';
+  if (ctxPend){ $('ctxBox').innerHTML = CTX_HTML; $('ctxBox').className = 'card'; }
+  horasHM(); onCambioTextos();
+  $('borrBox').innerHTML = '<div class="msg ok">Aquí está lo que quedó escrito a las ' + hhmm(b.t) + ', sin guardar.</div>';
+  if (b.tab === 'N') tab('N');
+}
+
+// ---------- Refresco cuando no se usa ----------
+var TOQUE = Date.now(), NACIO = Date.now();
+var QUIETO_MS = 60000, CADA_MS = 180000, RECARGA_MS = 900000;
+function toque(){ TOQUE = Date.now(); }
+function latido(){
+  var ya = Date.now(), quieto = ya - TOQUE;
+  if (document.hidden || ENVIANDO || CARGANDO || !CFG) return;
+  if ($('modal').className.indexOf('hide') < 0) return;             // hay una confirmación abierta
+  // Página nueva cada 15 min sin uso: libera memoria y trae la última versión. Solo con conexión.
+  if (quieto >= RECARGA_MS && ya - NACIO >= RECARGA_MS && !FALLOS && ya - ULT_OK < CADA_MS + 60000 && navigator.onLine !== false){
+    recargar(); return;
+  }
+  var cada = CADA_MS * Math.pow(2, Math.min(FALLOS, 3));            // si falla, espera más cada vez
+  if (quieto >= QUIETO_MS && ya - Math.max(ULT_OK, ULT_INTENTO) >= cada){ ULT_INTENTO = ya; cargarPendientes(true); }
+}
+var ULT_INTENTO = 0;
+// Antes de recargar se comprueba que la página se puede bajar: sin señal se queda como está.
+function recargar(){
+  if (typeof fetch !== 'function' || RECARGANDO) return;
+  RECARGANDO = true;
+  fetch(window.location.href.split('#')[0], { cache: 'no-store' }).then(function(r){
+    RECARGANDO = false;
+    if (r.ok && Date.now() - TOQUE >= RECARGA_MS && !ENVIANDO){ guardarBorrador(); window.location.reload(); }
+  }, function(){ RECARGANDO = false; NACIO = Date.now(); });
+}
+var RECARGANDO = false;
+function alVolver(){   // la persona vuelve a la página después de un rato
+  if (document.hidden){ guardarBorrador(); return; }
+  toque();
+  if (CFG && !ENVIANDO && !CARGANDO && Date.now() - ULT_OK > QUIETO_MS){ ULT_INTENTO = Date.now(); cargarPendientes(true); }
+}
+
+function limpiar(mantenerCtx){
+  var ids = ['fDesde','fHasta','fHoras','fMotivo'];
+  for (var i = 0; i < ids.length; i++) $(ids[i]).value = '';
+  $('fTipo').value = ''; $('fVerif').value = ''; $('errBox').innerHTML = '';
+  ctxPend = ''; CTX_HTML = ''; aut = ''; autz = ''; turno = ''; setSeg('segAut', ''); setSeg('segAutz', ''); setSeg('segTurno', '');
+  if (!mantenerCtx){ $('ctxBox').className = 'card hide'; $('fEmpleado').value = ''; if (CFG) setFecha(CFG.hoy); }
+  onTipo();
+}
+
+// ---------- Arranque ----------
+(function(){
+  var ev = ['touchstart','mousedown','keydown','input','scroll'];
+  for (var i = 0; i < ev.length; i++) document.addEventListener(ev[i], toque, true);
+  $('secN').addEventListener('input', programarBorrador); $('secN').addEventListener('change', programarBorrador); $('secN').addEventListener('click', programarBorrador);
+  document.addEventListener('visibilitychange', alVolver);
+  window.addEventListener('pagehide', guardarBorrador);
+  window.addEventListener('online', function(){ FALLOS = 0; alVolver(); });
+  setInterval(latido, 15000);
+})();
+iniciar();
+</script>
+</body>
+</html>
