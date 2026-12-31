@@ -532,9 +532,9 @@ function verDia(fecha, empleado, fila, listo){
   if (fila){ POR_VER[k] = fila; pintarPendientes(); }
   pintarAct();
   apiGet('estadoDia', { fecha: fecha, empleado: empleado }).then(function(r){
-    if (r.dia) aplicarDia(r.dia); else if (fila) cargarPendientes(true);
+    if (r.dia) aplicarDia(r.dia); else cargarPendientes(true);
     if (listo) listo(r.dia);
-  }, function(){ if (fila) cargarPendientes(true); if (listo) listo(null); });
+  }, function(){ cargarPendientes(true); if (listo) listo(null); });
 }
 
 // Sugerencias según el ESTADO del Registro (manual, sección 5)
